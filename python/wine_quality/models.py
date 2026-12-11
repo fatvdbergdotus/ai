@@ -71,13 +71,6 @@ class Models:
             "SGD Classifier": self._scaled(
                 SGDClassifier(max_iter=2000, tol=1e-3, random_state=self.random_state)
             ),
-            "Passive Aggressive": self._scaled(
-                __import__(
-                    "sklearn.linear_model", fromlist=["PassiveAggressiveClassifier"]
-                ).PassiveAggressiveClassifier(
-                    max_iter=2000, random_state=self.random_state
-                )
-            ),
             "Decision Tree": DecisionTreeClassifier(random_state=self.random_state),
             "Extra Tree": ExtraTreeClassifier(random_state=self.random_state),
             "Random Forest": RandomForestClassifier(

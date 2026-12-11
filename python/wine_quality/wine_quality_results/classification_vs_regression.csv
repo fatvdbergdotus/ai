@@ -15,9 +15,9 @@ K Nearest Neighbours,0.440625,0.7437237390321758,Classification
 Support Vector Regression,0.45020192549369487,0.615629224506429,Regression
 SVM Linear Kernel,0.45625,0.7202430145443967,Classification
 Multi-Layer Perceptron,0.45625,0.724568837309472,Classification
+Ridge Classifier,0.465625,0.7310095758606723,Classification
 Decision Tree,0.465625,0.7964766161036996,Classification
 Linear SVM,0.465625,0.7310095758606723,Classification
-Ridge Classifier,0.465625,0.7310095758606723,Classification
 Radius Neighbours,0.46875,0.75,Classification
 Gaussian Naive Bayes,0.471875,0.7520804478245662,Classification
 Gradient Boosting Regression,0.47226570262158296,0.6100574010651617,Regression
@@ -28,7 +28,6 @@ Multi-Layer Perceptron Regression,0.5056927501785208,0.651130197231836,Regressio
 Extra Tree,0.50625,0.8440971508067067,Classification
 AdaBoost,0.5125,0.7786205751198718,Classification
 SGD Classifier,0.559375,0.8459462157844315,Classification
-Passive Aggressive,0.578125,0.8422440263961508,Classification
-Lasso Regression,0.6811913604378421,0.8033112955278268,Regression
-Dummy Regression,0.6811913604378421,0.8033112955278268,Regression
 Elastic Net,0.6811913604378421,0.8033112955278268,Regression
+Dummy Regression,0.6811913604378421,0.8033112955278268,Regression
+Lasso Regression,0.6811913604378421,0.8033112955278268,Regression

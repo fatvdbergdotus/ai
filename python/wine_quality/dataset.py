@@ -4,16 +4,12 @@ import pandas as pd
 from sklearn.model_selection import KFold, StratifiedKFold, train_test_split
 
 
-class WineQualityDataset:
+class Dataset:
     """Load, inspect, prepare and split the UCI red-wine quality dataset."""
 
-    DATA_URL = (
-        "https://archive.ics.uci.edu/ml/machine-learning-databases/"
-        "wine-quality/winequality-red.csv"
-    )
-    TARGET_COLUMN = "quality"
-
-    def __init__(self, test_size=0.20, random_state=42, data_path=None, cv_splits=5):
+    def __init__(self, data_url, target_column, test_size=0.20, random_state=42, data_path=None, cv_splits=5):
+        self.data_url = data_url
+        self.target_column = target_column
         self.test_size = test_size
         self.random_state = random_state
         self.data_path = Path(data_path) if data_path else None
@@ -34,15 +30,20 @@ class WineQualityDataset:
             n_splits=cv_splits, shuffle=True, random_state=random_state
         )
 
+        self.load()
+        self.explore()
+        self.prepare()
+        self.split()
+
     def load(self):
         """Load from a local CSV if supplied; otherwise download from UCI."""
         if self.data_path:
             self.dataframe = pd.read_csv(self.data_path, sep=";")
         else:
-            self.dataframe = pd.read_csv(self.DATA_URL, sep=";")
+            self.dataframe = pd.read_csv(self.data_url, sep=";")
 
-        if self.TARGET_COLUMN not in self.dataframe.columns:
-            raise ValueError(f"Dataset must contain '{self.TARGET_COLUMN}' column.")
+        if self.target_column not in self.dataframe.columns:
+            raise ValueError(f"Dataset must contain '{self.target_column}' column.")
 
         return self.dataframe
 
@@ -52,7 +53,7 @@ class WineQualityDataset:
         print("\nFirst rows:\n", self.dataframe.head())
         print("\nData types:\n", self.dataframe.dtypes)
         print("\nMissing values:\n", self.dataframe.isna().sum())
-        print("\nQuality distribution:\n", self.dataframe[self.TARGET_COLUMN].value_counts().sort_index())
+        print("\nQuality distribution:\n", self.dataframe[self.target_column].value_counts().sort_index())
         print("\nDescriptive statistics:\n", self.dataframe.describe())
         return self.dataframe.describe()
 
@@ -62,8 +63,8 @@ class WineQualityDataset:
         # The UCI file is normally complete, but remove any incomplete rows
         # rather than silently passing missing values into estimators.
         self.dataframe = self.dataframe.dropna().copy()
-        self.X = self.dataframe.drop(columns=[self.TARGET_COLUMN])
-        self.y = self.dataframe[self.TARGET_COLUMN].astype(int)
+        self.X = self.dataframe.drop(columns=[self.target_column])
+        self.y = self.dataframe[self.target_column].astype(int)
 
         return self.X, self.y
 
