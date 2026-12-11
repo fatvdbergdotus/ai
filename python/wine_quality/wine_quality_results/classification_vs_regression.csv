@@ -1,0 +1,34 @@
+Model,MAE,RMSE,Type
+Random Forest,0.34375,0.6274950199005567,Classification
+Extra Trees,0.35,0.6324555320336759,Classification
+Extra Trees Regression,0.3724166666666667,0.5526574687614181,Regression
+Histogram Gradient Boosting,0.378125,0.677772085586298,Classification
+Gradient Boosting,0.3875,0.6846531968814576,Classification
+SVM RBF Kernel,0.4,0.6754628043053148,Classification
+Decision Tree Regression,0.4125,0.75,Regression
+Histogram Gradient Boosting Regression,0.4160604261850258,0.5697466671661926,Regression
+Random Forest Regression,0.41743749999999996,0.5659756203033641,Regression
+Linear Discriminant Analysis,0.43125,0.7115124735378854,Classification
+SVM Polynomial Kernel,0.434375,0.7224091638399944,Classification
+Logistic Regression,0.4375,0.7071067811865476,Classification
+K Nearest Neighbours,0.440625,0.7437237390321758,Classification
+Support Vector Regression,0.45020192549369487,0.615629224506429,Regression
+SVM Linear Kernel,0.45625,0.7202430145443967,Classification
+Multi-Layer Perceptron,0.45625,0.724568837309472,Classification
+Decision Tree,0.465625,0.7964766161036996,Classification
+Linear SVM,0.465625,0.7310095758606723,Classification
+Ridge Classifier,0.465625,0.7310095758606723,Classification
+Radius Neighbours,0.46875,0.75,Classification
+Gaussian Naive Bayes,0.471875,0.7520804478245662,Classification
+Gradient Boosting Regression,0.47226570262158296,0.6100574010651617,Regression
+K Nearest Neighbours Regression,0.49375,0.6582172893505609,Regression
+Ridge Regression,0.4950688950702272,0.6374098426324363,Regression
+Linear Regression,0.495119032170256,0.6374642372130717,Regression
+Multi-Layer Perceptron Regression,0.5056927501785208,0.651130197231836,Regression
+Extra Tree,0.50625,0.8440971508067067,Classification
+AdaBoost,0.5125,0.7786205751198718,Classification
+SGD Classifier,0.559375,0.8459462157844315,Classification
+Passive Aggressive,0.578125,0.8422440263961508,Classification
+Lasso Regression,0.6811913604378421,0.8033112955278268,Regression
+Dummy Regression,0.6811913604378421,0.8033112955278268,Regression
+Elastic Net,0.6811913604378421,0.8033112955278268,Regression
