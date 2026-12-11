@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import pandas as pd
 
@@ -11,7 +13,7 @@ from sklearn.metrics import (
 
 
 class Evaluation:
-    """Fit models and collect classification and regression metrics."""
+    """Fit models and collect predictive metrics and execution times."""
 
     def __init__(self, dataset, n_jobs=-1):
         self.dataset = dataset
@@ -24,6 +26,21 @@ class Evaluation:
         self.predictions = {}
         self.fitted_models = {}
 
+    @staticmethod
+    def _timing_metrics(cv, cv_execution_time, fit_execution_time,
+                        predict_execution_time):
+        """Return comparable timing measurements for one model."""
+        return {
+            "CV Execution Time (s)": cv_execution_time,
+            "CV Mean Fit Time (s)": cv["fit_time"].mean(),
+            "CV Mean Score Time (s)": cv["score_time"].mean(),
+            "Fit Execution Time (s)": fit_execution_time,
+            "Predict Execution Time (s)": predict_execution_time,
+            "Total Execution Time (s)": (
+                cv_execution_time + fit_execution_time + predict_execution_time
+            ),
+        }
+
     def evaluate_classifiers(self, classifiers):
         X_train, X_test = self.dataset.X_train, self.dataset.X_test
         y_train, y_test = self.dataset.y_train, self.dataset.y_test
@@ -32,6 +49,7 @@ class Evaluation:
             print(f"Evaluating classifier: {name}")
             model = clone(estimator)
 
+            cv_start = time.perf_counter()
             cv = cross_validate(
                 model, X_train, y_train,
                 cv=self.dataset.classification_cv,
@@ -39,17 +57,31 @@ class Evaluation:
                 n_jobs=self.n_jobs,
                 error_score="raise",
             )
+            cv_execution_time = time.perf_counter() - cv_start
 
+            fit_start = time.perf_counter()
             model.fit(X_train, y_train)
+            fit_execution_time = time.perf_counter() - fit_start
+
+            predict_start = time.perf_counter()
             predicted = model.predict(X_test)
+            predict_execution_time = time.perf_counter() - predict_start
 
             result = {
                 "Model": name,
                 "Accuracy": accuracy_score(y_test, predicted),
-                "Precision": precision_score(y_test, predicted, average="weighted", zero_division=0),
-                "Recall": recall_score(y_test, predicted, average="weighted", zero_division=0),
-                "F1 Weighted": f1_score(y_test, predicted, average="weighted", zero_division=0),
-                "F1 Macro": f1_score(y_test, predicted, average="macro", zero_division=0),
+                "Precision": precision_score(
+                    y_test, predicted, average="weighted", zero_division=0
+                ),
+                "Recall": recall_score(
+                    y_test, predicted, average="weighted", zero_division=0
+                ),
+                "F1 Weighted": f1_score(
+                    y_test, predicted, average="weighted", zero_division=0
+                ),
+                "F1 Macro": f1_score(
+                    y_test, predicted, average="macro", zero_division=0
+                ),
                 "CV Accuracy Mean": cv["test_accuracy"].mean(),
                 "CV Accuracy Std": cv["test_accuracy"].std(),
                 "CV F1 Weighted Mean": cv["test_f1_weighted"].mean(),
@@ -57,6 +89,10 @@ class Evaluation:
                 # Treat class labels as ordered quality scores for comparison.
                 "MAE": mean_absolute_error(y_test, predicted),
                 "RMSE": np.sqrt(mean_squared_error(y_test, predicted)),
+                **self._timing_metrics(
+                    cv, cv_execution_time, fit_execution_time,
+                    predict_execution_time
+                ),
             }
             self.classification_results.append(result)
             self.predictions[name] = np.asarray(predicted)
@@ -85,6 +121,7 @@ class Evaluation:
             print(f"Evaluating regressor: {name}")
             model = clone(estimator)
 
+            cv_start = time.perf_counter()
             cv = cross_validate(
                 model, X_train, y_train,
                 cv=self.dataset.regression_cv,
@@ -96,9 +133,15 @@ class Evaluation:
                 n_jobs=self.n_jobs,
                 error_score="raise",
             )
+            cv_execution_time = time.perf_counter() - cv_start
 
+            fit_start = time.perf_counter()
             model.fit(X_train, y_train)
+            fit_execution_time = time.perf_counter() - fit_start
+
+            predict_start = time.perf_counter()
             predicted = model.predict(X_test)
+            predict_execution_time = time.perf_counter() - predict_start
 
             result = {
                 "Model": name,
@@ -111,6 +154,10 @@ class Evaluation:
                 "CV RMSE Std": cv["test_neg_rmse"].std(),
                 "CV R2 Mean": cv["test_r2"].mean(),
                 "CV R2 Std": cv["test_r2"].std(),
+                **self._timing_metrics(
+                    cv, cv_execution_time, fit_execution_time,
+                    predict_execution_time
+                ),
             }
             self.regression_results.append(result)
             self.predictions[name] = np.asarray(predicted)
@@ -122,18 +169,34 @@ class Evaluation:
         classification = pd.DataFrame(self.classification_results)
         regression = pd.DataFrame(self.regression_results)
 
+        timing_columns = [
+            "CV Execution Time (s)",
+            "CV Mean Fit Time (s)",
+            "CV Mean Score Time (s)",
+            "Fit Execution Time (s)",
+            "Predict Execution Time (s)",
+            "Total Execution Time (s)",
+        ]
+        result_columns = ["Model", "MAE", "RMSE", "Type", *timing_columns]
+
         if classification.empty and regression.empty:
-            return pd.DataFrame(columns=["Model", "MAE", "RMSE", "Type"])
+            return pd.DataFrame(columns=result_columns)
 
         frames = []
+
         if not classification.empty:
-            c = classification[["Model", "MAE", "RMSE"]].copy()
-            c["Type"] = "Classification"
-            frames.append(c)
+            classifier_results = classification[
+                ["Model", "MAE", "RMSE", *timing_columns]
+            ].copy()
+            classifier_results["Type"] = "Classification"
+            frames.append(classifier_results)
+
         if not regression.empty:
-            r = regression[["Model", "MAE", "RMSE"]].copy()
-            r["Type"] = "Regression"
-            frames.append(r)
+            regressor_results = regression[
+                ["Model", "MAE", "RMSE", *timing_columns]
+            ].copy()
+            regressor_results["Type"] = "Regression"
+            frames.append(regressor_results)
 
         return pd.concat(frames, ignore_index=True).sort_values(
             "MAE"

@@ -43,7 +43,7 @@ footer { padding: 25px; text-align: center; color: #777; }
 &nbsp; | &nbsp; Test observations: 320</p>
 </header>
 <div class="layout">
-<nav><h3>Contents</h3><a href="#classification-results">Classification Results</a><a href="#regression-results">Regression Results</a><a href="#model-comparison">Classification vs Regression</a><a href="#per-class-results">Per-Class Classification Results</a><a href="#confusion-matrices">Confusion Matrices</a><a href="#predictions">Actual vs Predicted Values</a><a href="#figures">Figures</a><a class="nested-link" href="#figure-actual-vs-predicted">Actual Vs Predicted</a><a class="nested-link" href="#figure-classification-comparison">Classification Comparison</a><a class="nested-link" href="#figure-classification-feature-importance">Classification Feature Importance</a><a class="nested-link" href="#figure-confusion-matrix-adaboost">Confusion Matrix Adaboost</a><a class="nested-link" href="#figure-confusion-matrix-decision-tree">Confusion Matrix Decision Tree</a><a class="nested-link" href="#figure-confusion-matrix-extra-tree">Confusion Matrix Extra Tree</a><a class="nested-link" href="#figure-confusion-matrix-extra-trees">Confusion Matrix Extra Trees</a><a class="nested-link" href="#figure-confusion-matrix-gaussian-naive-bayes">Confusion Matrix Gaussian Naive Bayes</a><a class="nested-link" href="#figure-confusion-matrix-gradient-boosting">Confusion Matrix Gradient Boosting</a><a class="nested-link" href="#figure-confusion-matrix-histogram-gradient-boosting">Confusion Matrix Histogram Gradient Boosting</a><a class="nested-link" href="#figure-confusion-matrix-k-nearest-neighbours">Confusion Matrix K Nearest Neighbours</a><a class="nested-link" href="#figure-confusion-matrix-linear-discriminant-analysis">Confusion Matrix Linear Discriminant Analysis</a><a class="nested-link" href="#figure-confusion-matrix-linear-svm">Confusion Matrix Linear Svm</a><a class="nested-link" href="#figure-confusion-matrix-logistic-regression">Confusion Matrix Logistic Regression</a><a class="nested-link" href="#figure-confusion-matrix-multi-layer-perceptron">Confusion Matrix Multi Layer Perceptron</a><a class="nested-link" href="#figure-confusion-matrix-passive-aggressive">Confusion Matrix Passive Aggressive</a><a class="nested-link" href="#figure-confusion-matrix-radius-neighbours">Confusion Matrix Radius Neighbours</a><a class="nested-link" href="#figure-confusion-matrix-random-forest">Confusion Matrix Random Forest</a><a class="nested-link" href="#figure-confusion-matrix-ridge-classifier">Confusion Matrix Ridge Classifier</a><a class="nested-link" href="#figure-confusion-matrix-sgd-classifier">Confusion Matrix Sgd Classifier</a><a class="nested-link" href="#figure-confusion-matrix-svm-linear-kernel">Confusion Matrix Svm Linear Kernel</a><a class="nested-link" href="#figure-confusion-matrix-svm-polynomial-kernel">Confusion Matrix Svm Polynomial Kernel</a><a class="nested-link" href="#figure-confusion-matrix-svm-rbf-kernel">Confusion Matrix Svm Rbf Kernel</a><a class="nested-link" href="#figure-regression-comparison">Regression Comparison</a><a class="nested-link" href="#figure-regression-feature-importance">Regression Feature Importance</a></nav>
+<nav><h3>Contents</h3><a href="#classification-results">Classification Results</a><a href="#regression-results">Regression Results</a><a href="#model-comparison">Classification vs Regression</a><a href="#execution-times">Execution Times</a><a href="#per-class-results">Per-Class Classification Results</a><a href="#confusion-matrices">Confusion Matrices</a><a href="#predictions">Actual vs Predicted Values</a><a href="#figures">Figures</a><a class="nested-link" href="#figure-actual-vs-predicted">Actual Vs Predicted</a><a class="nested-link" href="#figure-classification-comparison">Classification Comparison</a><a class="nested-link" href="#figure-classification-feature-importance">Classification Feature Importance</a><a class="nested-link" href="#figure-confusion-matrix-adaboost">Confusion Matrix Adaboost</a><a class="nested-link" href="#figure-confusion-matrix-decision-tree">Confusion Matrix Decision Tree</a><a class="nested-link" href="#figure-confusion-matrix-extra-tree">Confusion Matrix Extra Tree</a><a class="nested-link" href="#figure-confusion-matrix-extra-trees">Confusion Matrix Extra Trees</a><a class="nested-link" href="#figure-confusion-matrix-gaussian-naive-bayes">Confusion Matrix Gaussian Naive Bayes</a><a class="nested-link" href="#figure-confusion-matrix-gradient-boosting">Confusion Matrix Gradient Boosting</a><a class="nested-link" href="#figure-confusion-matrix-histogram-gradient-boosting">Confusion Matrix Histogram Gradient Boosting</a><a class="nested-link" href="#figure-confusion-matrix-k-nearest-neighbours">Confusion Matrix K Nearest Neighbours</a><a class="nested-link" href="#figure-confusion-matrix-linear-discriminant-analysis">Confusion Matrix Linear Discriminant Analysis</a><a class="nested-link" href="#figure-confusion-matrix-linear-svm">Confusion Matrix Linear Svm</a><a class="nested-link" href="#figure-confusion-matrix-logistic-regression">Confusion Matrix Logistic Regression</a><a class="nested-link" href="#figure-confusion-matrix-multi-layer-perceptron">Confusion Matrix Multi Layer Perceptron</a><a class="nested-link" href="#figure-confusion-matrix-passive-aggressive">Confusion Matrix Passive Aggressive</a><a class="nested-link" href="#figure-confusion-matrix-radius-neighbours">Confusion Matrix Radius Neighbours</a><a class="nested-link" href="#figure-confusion-matrix-random-forest">Confusion Matrix Random Forest</a><a class="nested-link" href="#figure-confusion-matrix-ridge-classifier">Confusion Matrix Ridge Classifier</a><a class="nested-link" href="#figure-confusion-matrix-sgd-classifier">Confusion Matrix Sgd Classifier</a><a class="nested-link" href="#figure-confusion-matrix-svm-linear-kernel">Confusion Matrix Svm Linear Kernel</a><a class="nested-link" href="#figure-confusion-matrix-svm-polynomial-kernel">Confusion Matrix Svm Polynomial Kernel</a><a class="nested-link" href="#figure-confusion-matrix-svm-rbf-kernel">Confusion Matrix Svm Rbf Kernel</a><a class="nested-link" href="#figure-regression-comparison">Regression Comparison</a><a class="nested-link" href="#figure-regression-feature-importance">Regression Feature Importance</a></nav>
 <main><section id="classification-results"><h2>Classification Results</h2>
 <p>Test-set metrics and cross-validation metrics.</p>
 <table class="dataframe results-table">
@@ -711,6 +711,345 @@ footer { padding: 25px; text-align: center; color: #777; }
       <td>0.6812</td>
       <td>0.8033</td>
       <td>Regression</td>
+    </tr>
+  </tbody>
+</table>
+</section><section id="execution-times">
+<h2>Execution Times</h2>
+<p>Execution times are measured in seconds. CV Execution Time is the wall-clock duration of the complete cross-validation operation. CV Mean Fit Time and CV Mean Score Time are average per-fold timings reported by scikit-learn. Total Execution Time is calculated as cross-validation wall-clock time plus the final full-training-set fit and test-set prediction.</p>
+<table class="dataframe results-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Task</th>
+      <th>Model</th>
+      <th>CV Execution Time (s)</th>
+      <th>CV Mean Fit Time (s)</th>
+      <th>CV Mean Score Time (s)</th>
+      <th>Fit Execution Time (s)</th>
+      <th>Predict Execution Time (s)</th>
+      <th>Total Execution Time (s)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Classification</td>
+      <td>Logistic Regression</td>
+      <td>4.6179</td>
+      <td>0.1425</td>
+      <td>0.0090</td>
+      <td>0.0504</td>
+      <td>0.0022</td>
+      <td>4.6705</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Ridge Classifier</td>
+      <td>2.7766</td>
+      <td>0.1241</td>
+      <td>0.0089</td>
+      <td>0.0098</td>
+      <td>0.0024</td>
+      <td>2.7888</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>SGD Classifier</td>
+      <td>2.8516</td>
+      <td>0.1480</td>
+      <td>0.0090</td>
+      <td>0.0473</td>
+      <td>0.0027</td>
+      <td>2.9015</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Decision Tree</td>
+      <td>2.6141</td>
+      <td>0.0288</td>
+      <td>0.0072</td>
+      <td>0.0087</td>
+      <td>0.0017</td>
+      <td>2.6245</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Extra Tree</td>
+      <td>0.1178</td>
+      <td>0.0044</td>
+      <td>0.0065</td>
+      <td>0.0034</td>
+      <td>0.0013</td>
+      <td>0.1225</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Random Forest</td>
+      <td>0.9656</td>
+      <td>0.6956</td>
+      <td>0.1373</td>
+      <td>0.5436</td>
+      <td>0.0978</td>
+      <td>1.6071</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Extra Trees</td>
+      <td>0.7711</td>
+      <td>0.5097</td>
+      <td>0.1068</td>
+      <td>0.4023</td>
+      <td>0.0750</td>
+      <td>1.2484</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Gradient Boosting</td>
+      <td>1.3208</td>
+      <td>1.2273</td>
+      <td>0.0094</td>
+      <td>1.3229</td>
+      <td>0.0036</td>
+      <td>2.6473</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>AdaBoost</td>
+      <td>0.1587</td>
+      <td>0.1011</td>
+      <td>0.0131</td>
+      <td>0.1010</td>
+      <td>0.0080</td>
+      <td>0.2676</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Histogram Gradient Boosting</td>
+      <td>0.7879</td>
+      <td>0.7282</td>
+      <td>0.0210</td>
+      <td>2.0721</td>
+      <td>0.0138</td>
+      <td>2.8738</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Linear SVM</td>
+      <td>0.0656</td>
+      <td>0.0234</td>
+      <td>0.0181</td>
+      <td>0.0127</td>
+      <td>0.0019</td>
+      <td>0.0802</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>SVM Linear Kernel</td>
+      <td>0.0770</td>
+      <td>0.0463</td>
+      <td>0.0118</td>
+      <td>0.0585</td>
+      <td>0.0082</td>
+      <td>0.1436</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>SVM RBF Kernel</td>
+      <td>0.0770</td>
+      <td>0.0401</td>
+      <td>0.0217</td>
+      <td>0.0566</td>
+      <td>0.0233</td>
+      <td>0.1568</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>SVM Polynomial Kernel</td>
+      <td>0.0761</td>
+      <td>0.0452</td>
+      <td>0.0138</td>
+      <td>0.0488</td>
+      <td>0.0087</td>
+      <td>0.1336</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>K Nearest Neighbours</td>
+      <td>0.0350</td>
+      <td>0.0080</td>
+      <td>0.0139</td>
+      <td>0.0074</td>
+      <td>0.0090</td>
+      <td>0.0514</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Radius Neighbours</td>
+      <td>0.0454</td>
+      <td>0.0083</td>
+      <td>0.0183</td>
+      <td>0.0070</td>
+      <td>0.0140</td>
+      <td>0.0664</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Gaussian Naive Bayes</td>
+      <td>0.0246</td>
+      <td>0.0040</td>
+      <td>0.0078</td>
+      <td>0.0032</td>
+      <td>0.0016</td>
+      <td>0.0293</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Linear Discriminant Analysis</td>
+      <td>0.0462</td>
+      <td>0.0188</td>
+      <td>0.0086</td>
+      <td>0.0146</td>
+      <td>0.0019</td>
+      <td>0.0627</td>
+    </tr>
+    <tr>
+      <td>Classification</td>
+      <td>Multi-Layer Perceptron</td>
+      <td>0.2165</td>
+      <td>0.1438</td>
+      <td>0.0081</td>
+      <td>0.0764</td>
+      <td>0.0024</td>
+      <td>0.2953</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Dummy Regression</td>
+      <td>0.0245</td>
+      <td>0.0019</td>
+      <td>0.0034</td>
+      <td>0.0009</td>
+      <td>0.0001</td>
+      <td>0.0255</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Linear Regression</td>
+      <td>0.0249</td>
+      <td>0.0085</td>
+      <td>0.0054</td>
+      <td>0.0072</td>
+      <td>0.0020</td>
+      <td>0.0341</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Ridge Regression</td>
+      <td>0.0255</td>
+      <td>0.0074</td>
+      <td>0.0055</td>
+      <td>0.0063</td>
+      <td>0.0018</td>
+      <td>0.0336</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Lasso Regression</td>
+      <td>0.0249</td>
+      <td>0.0076</td>
+      <td>0.0059</td>
+      <td>0.0063</td>
+      <td>0.0019</td>
+      <td>0.0330</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Elastic Net</td>
+      <td>0.0254</td>
+      <td>0.0081</td>
+      <td>0.0059</td>
+      <td>0.0060</td>
+      <td>0.0018</td>
+      <td>0.0332</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Decision Tree Regression</td>
+      <td>0.0243</td>
+      <td>0.0079</td>
+      <td>0.0049</td>
+      <td>0.0083</td>
+      <td>0.0014</td>
+      <td>0.0341</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Random Forest Regression</td>
+      <td>0.8130</td>
+      <td>0.6692</td>
+      <td>0.1045</td>
+      <td>0.3790</td>
+      <td>0.0984</td>
+      <td>1.2904</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Extra Trees Regression</td>
+      <td>0.4985</td>
+      <td>0.3788</td>
+      <td>0.0914</td>
+      <td>0.2203</td>
+      <td>0.0826</td>
+      <td>0.8014</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Gradient Boosting Regression</td>
+      <td>0.2194</td>
+      <td>0.1936</td>
+      <td>0.0046</td>
+      <td>0.2056</td>
+      <td>0.0018</td>
+      <td>0.4269</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Histogram Gradient Boosting Regression</td>
+      <td>0.1580</td>
+      <td>0.1401</td>
+      <td>0.0078</td>
+      <td>0.3785</td>
+      <td>0.0039</td>
+      <td>0.5404</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>K Nearest Neighbours Regression</td>
+      <td>0.0503</td>
+      <td>0.0133</td>
+      <td>0.0150</td>
+      <td>0.0065</td>
+      <td>0.0077</td>
+      <td>0.0645</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Support Vector Regression</td>
+      <td>0.0869</td>
+      <td>0.0540</td>
+      <td>0.0186</td>
+      <td>0.0587</td>
+      <td>0.0212</td>
+      <td>0.1668</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>Multi-Layer Perceptron Regression</td>
+      <td>1.1624</td>
+      <td>0.9704</td>
+      <td>0.0061</td>
+      <td>1.2859</td>
+      <td>0.0021</td>
+      <td>2.4504</td>
     </tr>
   </tbody>
 </table>

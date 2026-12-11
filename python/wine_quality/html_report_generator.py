@@ -9,6 +9,15 @@ import pandas as pd
 class HTMLReportGenerator:
     """Generate a single, self-contained HTML report with navigation anchors."""
 
+    TIMING_COLUMNS = [
+        "CV Execution Time (s)",
+        "CV Mean Fit Time (s)",
+        "CV Mean Score Time (s)",
+        "Fit Execution Time (s)",
+        "Predict Execution Time (s)",
+        "Total Execution Time (s)",
+    ]
+
     def __init__(self, output_dir="wine_quality_results",
                  report_name="evaluation_report.html"):
         self.output_dir = Path(output_dir)
@@ -19,26 +28,38 @@ class HTMLReportGenerator:
         sections = []
         navigation = []
 
+        classification = pd.DataFrame(evaluation.classification_results)
+        regression = pd.DataFrame(evaluation.regression_results)
+
         self._add_table_section(
             sections, navigation, "Classification Results",
             "classification-results",
-            pd.DataFrame(evaluation.classification_results),
+            self._without_timing_columns(classification),
             "Test-set metrics and cross-validation metrics."
         )
         self._add_table_section(
             sections, navigation, "Regression Results",
             "regression-results",
-            pd.DataFrame(evaluation.regression_results),
+            self._without_timing_columns(regression),
             "Test-set metrics and cross-validation metrics."
         )
+
+        comparison = evaluation.compare_classification_and_regression()
+        comparison_columns = [
+            column for column in ["Model", "MAE", "RMSE", "Type"]
+            if column in comparison.columns
+        ]
         self._add_table_section(
             sections, navigation, "Classification vs Regression",
             "model-comparison",
-            evaluation.compare_classification_and_regression(),
+            comparison[comparison_columns],
             "MAE and RMSE are computed against the same held-out observations. "
             "Classification predictions are integer quality labels; regression "
             "predictions remain continuous."
         )
+
+        self._add_execution_times(sections, navigation, evaluation)
+
         self._add_table_section(
             sections, navigation, "Per-Class Classification Results",
             "per-class-results",
@@ -46,9 +67,7 @@ class HTMLReportGenerator:
         )
         self._add_confusion_matrices(sections, navigation, evaluation, dataset)
 
-        prediction_data = pd.DataFrame({
-            "Actual": dataset.y_test.to_numpy()
-        })
+        prediction_data = pd.DataFrame({"Actual": dataset.y_test.to_numpy()})
         for name, predictions in evaluation.predictions.items():
             prediction_data[name] = predictions
 
@@ -63,6 +82,79 @@ class HTMLReportGenerator:
         self.report_path.write_text(document, encoding="utf-8")
         print(f"HTML report generated: {self.report_path}")
         return self.report_path
+
+    @classmethod
+    def _without_timing_columns(cls, dataframe):
+        """Remove timing fields from metric tables; they have a separate section."""
+        if dataframe is None or dataframe.empty:
+            return dataframe
+        columns_to_drop = [
+            column for column in cls.TIMING_COLUMNS
+            if column in dataframe.columns
+        ]
+        return dataframe.drop(columns=columns_to_drop)
+
+    def _add_execution_times(self, sections, navigation, evaluation):
+        """Add one table containing timing results for all evaluated models."""
+        anchor = "execution-times"
+        navigation.append(self._link("Execution Times", anchor))
+
+        rows = []
+        timing_columns = [
+            column for column in self.TIMING_COLUMNS
+            if any(
+                column in result
+                for results in (
+                    evaluation.classification_results,
+                    evaluation.regression_results,
+                )
+                for result in results
+            )
+        ]
+
+        for task_name, results in (
+            ("Classification", evaluation.classification_results),
+            ("Regression", evaluation.regression_results),
+        ):
+            for result in results:
+                row = {
+                    "Task": task_name,
+                    "Model": result.get("Model", "Unknown"),
+                }
+                row.update({
+                    column: result.get(column, float("nan"))
+                    for column in timing_columns
+                })
+                rows.append(row)
+
+        timing_dataframe = pd.DataFrame(
+            rows, columns=["Task", "Model", *timing_columns]
+        )
+        content = [
+            f'<section id="{anchor}">',
+            "<h2>Execution Times</h2>",
+            "<p>Execution times are measured in seconds. CV Execution Time is "
+            "the wall-clock duration of the complete cross-validation operation. "
+            "CV Mean Fit Time and CV Mean Score Time are average per-fold timings "
+            "reported by scikit-learn. Total Execution Time is calculated as "
+            "cross-validation wall-clock time plus the final full-training-set "
+            "fit and test-set prediction.</p>",
+        ]
+
+        if timing_dataframe.empty or not timing_columns:
+            content.append(
+                "<p>No execution-time data found. Run the updated evaluation "
+                "module to populate this table.</p>"
+            )
+        else:
+            content.append(timing_dataframe.to_html(
+                index=False, border=0, classes="results-table",
+                float_format=lambda value: f"{value:.4f}",
+                na_rep="—", escape=True
+            ))
+
+        content.append("</section>")
+        sections.append("\n".join(content))
 
     def _add_table_section(self, sections, navigation, title, anchor,
                            dataframe, description=None):
