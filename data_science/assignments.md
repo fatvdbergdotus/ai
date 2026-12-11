@@ -37,3 +37,11 @@ The dataset contains 24,998 images, split into 12,499 Cat images and 12,499 Dog 
 
 Used files:
 - [cats_vs_dogs.ipynb](cats_vs_dogs.ipynb)
+
+# Assignment 5: The Wine Quality Prediction project
+The Wine Quality Prediction project is a modular Python machine-learning application that investigates whether the quality of red wine can be predicted from 11 physicochemical measurements. Using the 1,599-observation UCI Red Wine Quality dataset, it compares 21 classification algorithms and 13 regression algorithms. The implementation separates dataset handling, model construction, evaluation, result storage, visualization and HTML report generation into dedicated modules, making the project easier to maintain and extend.
+
+The models are evaluated using an 80/20 train-test split and five-fold cross-validation, with stratification for classification and pipelines to prevent data leakage during feature scaling. Performance is assessed using classification metrics such as accuracy, precision and F1-score, and regression metrics including MAE, RMSE and R². The project saves detailed results as CSV files, generates visualizations and produces a self-contained HTML report with embedded figures and clickable navigation. It provides a practical demonstration of machine-learning model comparison, experimental evaluation and Python software engineering.
+
+Project page:
+- [Project page](https://github.com/fatvdbergdotus/ai/tree/main/python/wine_quality)
