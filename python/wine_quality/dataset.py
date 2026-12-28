@@ -18,6 +18,8 @@ class Dataset:
         self.dataframe = None
         self.X = None
         self.y = None
+        # Original target labels -> integer labels (populated when encoding is needed).
+        self.target_class_mapping = None
         self.X_train = None
         self.X_test = None
         self.y_train = None
@@ -64,7 +66,24 @@ class Dataset:
         # rather than silently passing missing values into estimators.
         self.dataframe = self.dataframe.dropna().copy()
         self.X = self.dataframe.drop(columns=[self.target_column])
-        self.y = self.dataframe[self.target_column].astype(int)
+
+        target = self.dataframe[self.target_column]
+
+        # Keep numeric targets as integers. If the target contains labels such as
+        # "BARBUNYA", "BOMBAY", etc., encode them as 0, 1, 2, ... in sorted order.
+        numeric_target = pd.to_numeric(target, errors="coerce")
+        if numeric_target.notna().all():
+            self.y = numeric_target.astype(int)
+            self.target_class_mapping = None
+        else:
+            class_labels = sorted(target.astype(str).unique())
+            self.target_class_mapping = {
+                label: class_id for class_id, label in enumerate(class_labels)
+            }
+            self.y = target.astype(str).map(self.target_class_mapping).astype(int)
+
+        # Keep the encoded target in the dataframe as well.
+        self.dataframe[self.target_column] = self.y
 
         return self.X, self.y
 
@@ -93,6 +112,13 @@ class Dataset:
 
     @property
     def quality_labels(self):
+        """Return the integer class labels (kept for backward compatibility)."""
+        self._ensure_prepared()
+        return sorted(self.y.unique().tolist())
+
+    @property
+    def class_labels(self):
+        """Return the integer class labels used by the classifier."""
         self._ensure_prepared()
         return sorted(self.y.unique().tolist())
 

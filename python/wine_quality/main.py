@@ -10,26 +10,42 @@ import shutil
 import zipfile
 
 RANDOM_STATE = 42
-DATA_URL = (
-    "https://archive.ics.uci.edu/ml/machine-learning-databases/"
-    "wine-quality/winequality-red.csv"
-)
-TARGET_COLUMN = "quality"
-OUTPUT_DIRECTORY = "wine_quality_results"
-
 
 def main():
+    data_sources = [
+        {"data_url": ("datasets/Dry_Bean_Dataset.csv")
+                    , "target_column": "Class"
+                    , "output_directory": "dry_bean_results"
+        },
+        {"data_url": ("https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv")
+                    , "target_column": "quality"
+                    , "output_directory": "wine_quality_results"
+        },
+    ]
+
+    # Evaluate each data source in the list of data sources
+    for data_source in data_sources:
+        print(f"\nEvaluating data source: {data_source['data_url']}")
+        evaluate_one_data_source(data_source)
+        print(f"Output zipped to: {data_source['output_directory']}.zip")
+
+def evaluate_one_data_source(data_source, random_state=RANDOM_STATE):
+    # 0. Extract basic information from the data source dictionary
+    data_url = data_source["data_url"]
+    output_directory = data_source["output_directory"]
+    target_column = data_source["target_column"]
+
     # 1. Load and prepare the dataset
     dataset = Dataset(
-        data_url=DATA_URL,
-        target_column=TARGET_COLUMN,
+        data_url=data_url,
+        target_column=target_column,
         test_size=0.20,
-        random_state=RANDOM_STATE,
+        random_state=random_state,
         cv_splits=5
     )
 
     # 2. Create model collections
-    models = Models(random_state=RANDOM_STATE)
+    models = Models(random_state=random_state)
     classifiers = models.get_classifiers()
     regressors = models.get_regressors()
 
@@ -42,7 +58,7 @@ def main():
     evaluation.evaluate_regressors(regressors)
 
     # 4. Save CSV results
-    saver = ResultsSaver(OUTPUT_DIRECTORY)
+    saver = ResultsSaver(output_directory)
     comparison = saver.save_all(evaluation)
 
     print("\nClassification vs regression:")
@@ -50,19 +66,19 @@ def main():
 
     # 5. Generate figures before HTML so they can be embedded
     visualization = Visualization(
-        dataset, evaluation, output_dir=OUTPUT_DIRECTORY
+        dataset, evaluation, output_dir=output_directory
     )
     visualization.generate_all()
 
     # 6. Generate one self-contained HTML report
     report_generator = HTMLReportGenerator(
-        output_dir=OUTPUT_DIRECTORY
+        output_dir=output_directory
     )
     report_path = report_generator.generate(evaluation, dataset)
 
     # 6b. Generate a separate Dutch-language HTML report.
     dutch_report_generator = DutchHTMLReportGenerator(
-        output_dir=OUTPUT_DIRECTORY
+        output_dir=output_directory
     )
     dutch_report_path = dutch_report_generator.generate(evaluation, dataset)
 
@@ -70,8 +86,8 @@ def main():
     print(f"Dutch HTML report generated: {dutch_report_path.resolve()}")
 
     # 7. Archive all results, then remove the unzipped results directory.
-    results_directory = Path(OUTPUT_DIRECTORY)
-    zip_path = Path(f"{OUTPUT_DIRECTORY}.zip")
+    results_directory = Path(output_directory)
+    zip_path = Path(f"{output_directory}.zip")
 
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for file_path in results_directory.rglob("*"):
