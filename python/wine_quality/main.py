@@ -3,7 +3,7 @@ from dataset import Dataset
 from models import Models
 from evaluation import Evaluation
 from results_saver import ResultsSaver
-from visualization_nl import Visualization
+from visualization import Visualization as EnglishVisualization
 from html_report_generator import HTMLReportGenerator
 from html_report_generator_nl import DutchHTMLReportGenerator
 from pathlib import Path
@@ -11,7 +11,9 @@ import ast
 
 from results_archiver import ResultsArchiver
 
-RANDOM_STATE = 42
+RANDOM_STATE = 42                   # Fixed random state for reproducibility across runs
+OUTPUT_SUBDIRECTORY = "output/"     # Base directory where all output for different datasets will be stored
+
 
 def load_data_sources(config_path="datasets.config"):
     """Read dataset definitions from the Python-literal datasets.config file."""
@@ -30,19 +32,16 @@ def load_data_sources(config_path="datasets.config"):
 
 def main():
     data_sources = load_data_sources()
+    
     for data_source in data_sources:
         print(f"\nEvaluating data source: {data_source['data_url']}")
-        evaluate_one_data_source(data_source)
-        archive_path = ResultsArchiver().zip_and_remove(data_source["output_directory"])
+        full_output_directory = OUTPUT_SUBDIRECTORY + data_source["output_directory"]
+        evaluate_one_data_source(data_source["data_url"], full_output_directory, data_source["target_column"], random_state=RANDOM_STATE)
+        archive_path = ResultsArchiver().zip_and_remove(full_output_directory)
         print(f"Output zipped to: {archive_path}")
 
 
-def evaluate_one_data_source(data_source, random_state=RANDOM_STATE):
-    # 0. Extract basic information from the data source dictionary
-    data_url = data_source["data_url"]
-    output_directory = data_source["output_directory"]
-    target_column = data_source["target_column"]
-
+def evaluate_one_data_source(data_url, output_directory, target_column, random_state=RANDOM_STATE):
     # 1. Load and prepare the dataset
     dataset = Dataset(
         data_url=data_url,
@@ -72,22 +71,17 @@ def evaluate_one_data_source(data_source, random_state=RANDOM_STATE):
     print("\nClassification vs regression:")
     print(comparison.to_string(index=False))
 
-    # 5. Generate figures before HTML so they can be embedded
-    visualization = Visualization(
+    # 5. Generate visualizations once, using English labels and filenames.
+    # Both HTML reports reference these same English PNG files by relative filename.
+    EnglishVisualization(
         dataset, evaluation, output_dir=output_directory
-    )
-    visualization.generate_all()
+    ).generate_all()
 
-    # 6. Generate one self-contained HTML report
-    report_generator = HTMLReportGenerator(
-        output_dir=output_directory
-    )
+    # 6. Generate English and Dutch reports that reference shared English PNG files.
+    report_generator = HTMLReportGenerator(output_dir=output_directory)
     report_path = report_generator.generate(evaluation, dataset)
 
-    # 6b. Generate a separate Dutch-language HTML report.
-    dutch_report_generator = DutchHTMLReportGenerator(
-        output_dir=output_directory
-    )
+    dutch_report_generator = DutchHTMLReportGenerator(output_dir=output_directory)
     dutch_report_path = dutch_report_generator.generate(evaluation, dataset)
 
     print(f"\nEnglish HTML report generated: {report_path.resolve()}")

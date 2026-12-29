@@ -22,36 +22,49 @@ class DutchHTMLReportGenerator(HTMLReportGenerator):
         # Build the complete report with the same data and figures, then
         # translate the visible report text while preserving HTML and values.
         with tempfile.TemporaryDirectory() as temporary_directory:
-            temporary_report = HTMLReportGenerator(
+            source_generator = HTMLReportGenerator(
                 output_dir=temporary_directory,
                 report_name="source_report.html"
-            ).generate(evaluation, dataset)
+            )
+            source_generator.output_dir = self.output_dir
+            source_generator.figure_language = "en"
+            # Reuse the English report structure while supplying Dutch
+            # dataset-independent introduction and explanatory sections.
+            source_generator._add_report_introduction = self._add_report_introduction
+            source_generator._add_explanatory_sections = self._add_explanatory_sections
+            temporary_report = source_generator.generate(evaluation, dataset)
             document = temporary_report.read_text(encoding="utf-8")
 
         document = self._replace_confusion_matrix_section(document, evaluation, dataset)
 
         document = document.replace('<html lang="en">', '<html lang="nl">')
         document = document.replace(
-            "<title>Wine Quality - Model Evaluation Report</title>",
-            "<title>Wijnkwaliteit - Modelbeoordelingsrapport</title>"
+            "<title>Machine Learning - Model Evaluation Report</title>",
+            "<title>Machine learning - Modelbeoordelingsrapport</title>"
         )
         document = document.replace(
-            "<h1>Wine Quality - Model Evaluation Report</h1>",
-            "<h1>Wijnkwaliteit - Modelbeoordelingsrapport</h1>"
+            "<h1>Machine Learning - Model Evaluation Report</h1>",
+            "<h1>Machine learning - Modelbeoordelingsrapport</h1>"
         )
         document = document.replace(
-            "<p>Classification and regression experiments using the UCI Red Wine Quality dataset.</p>",
-            "<p>Experimenten met classificatie en regressie op de UCI-dataset voor rode wijnkwaliteit.</p>"
+            "<p>Supervised classification and regression model evaluation.</p>",
+            "<p>Evaluatie van machine-learningmodellen voor classificatie en regressie.</p>"
         )
         document = document.replace(
-            "<footer>Wine Quality Machine Learning Project</footer>",
-            "<footer>Machine-learningproject Wijnkwaliteit</footer>"
+            "<footer>Machine Learning Model Evaluation Project</footer>",
+            "<footer>Machine-learningproject voor modelbeoordeling</footer>"
         )
 
         # Navigation labels, section headings, table labels and figure captions.
         translations = {
             "Experiment Overview": "Overzicht van het experiment",
+            "Dataset used in this run": "Dataset in deze uitvoering",
+            "Target classes": "Doelklassen",
+            "Why use both classification and regression?": "Waarom zowel classificatie als regressie gebruiken?",
             "Experiment Overview": "Overzicht van het experiment",
+            "Dataset used in this run": "Dataset in deze uitvoering",
+            "Target classes": "Doelklassen",
+            "Why use both classification and regression?": "Waarom zowel classificatie als regressie gebruiken?",
             "Classification Results": "Classificatieresultaten",
             "Regression Results": "Regressieresultaten",
             "Classification vs Regression": "Classificatie versus regressie",
@@ -64,7 +77,7 @@ class DutchHTMLReportGenerator(HTMLReportGenerator):
             "Prepared observations": "Voorbewerkte observaties",
             "Input features": "Invoerkenmerken",
             "Held-out test observations": "Afzonderlijke testobservaties",
-            "Quality labels": "Kwaliteitslabels",
+            "Target classes": "Doelklassen",
             "Experimental workflow": "Experimentele werkwijze",
             "Why use both classification and regression?": "Waarom zowel classificatie als regressie gebruiken?",
             "Train/test split and cross-validation": "Train-/testverdeling en kruisvalidatie",
@@ -410,6 +423,71 @@ class DutchHTMLReportGenerator(HTMLReportGenerator):
             "Omdat kwaliteitslabels een vaste volgorde hebben, is het nuttig onderscheid te maken tussen verwarring met een nabijgelegen klasse en verwarring met een verafgelegen klasse. Een verwisseling van kwaliteit 6 met 7 verschilt qua omvang van een verwisseling van 6 met 3. De matrix maakt deze patronen zichtbaar, terwijl MAE en RMSE de numerieke afstand samenvatten. Een confusiematrix bevat aantallen en geen percentages. Vergelijk daarom de rijtotalen voordat je concludeert dat een klasse een hoger foutenpercentage heeft dan een andere klasse.",
         })
         passages.update(extra_passages)
+        passages.update({
+            "These are run-specific measurements. They depend on hardware, parallelism, software versions, system load, data size and estimator configuration. Cross-validation execution time is the elapsed wall-clock time for the complete cross_validate call. Mean fit time and mean score time are averages of per-fold measurements returned by scikit-learn. With parallel jobs, fold work may overlap, so the sum of the mean fold timings does not represent the wall-clock duration.":
+            "Dit zijn metingen die specifiek zijn voor deze uitvoering. Ze hangen af van hardware, parallelisme, softwareversies, systeembelasting, gegevensomvang en modelinstellingen. De kruisvalidatieduur is de verstreken kloktijd van de volledige aanroep van cross_validate. De gemiddelde trainingstijd en scoretijd zijn gemiddelden van metingen per fold die scikit-learn teruggeeft. Bij parallelle uitvoering kunnen folds elkaar overlappen; de som van gemiddelde foldtijden is daarom niet gelijk aan de verstreken kloktijd.",
+        })
+        passages.update({
+            "In these formulas, y is the actual score, ŷ is the prediction, ȳ is the mean actual score and N is the number of observations. Lower MAE and RMSE are better; higher R² is better. MAE gives every absolute prediction error a linear contribution. If one prediction is wrong by four target units, its contribution to the absolute-error sum is four. RMSE squares each error before averaging, so a four-point error contributes sixteen to the squared-error sum before the square root is applied. This makes RMSE more sensitive to occasional large mistakes.":
+            "In deze formules is y de werkelijke doelwaarde, ŷ de voorspelling, ȳ het gemiddelde van de werkelijke doelwaarden en N het aantal observaties. Lagere MAE- en RMSE-waarden zijn beter; een hogere R² is beter. Bij MAE telt iedere absolute voorspellingsfout lineair mee. Een fout van vier doelwaarde-eenheden draagt vier bij aan de som van absolute fouten. Bij RMSE wordt iedere fout eerst gekwadrateerd en daarna gemiddeld. Een fout van vier eenheden draagt daardoor zestien bij aan de som van gekwadrateerde fouten, voordat de wortel wordt genomen. Hierdoor is RMSE gevoeliger voor incidentele grote fouten.",
+            "MAE can be read directly in the units of the target variable. For example, an MAE of 0.5 means that the average absolute difference between predicted and actual values is half a target unit on this test set. It does not mean that every prediction is within half a point: some errors may be larger and others smaller. RMSE is also expressed in target units after taking the square root.":
+            "MAE kan rechtstreeks worden gelezen in de eenheid van de doelvariabele. Een MAE van 0,5 betekent bijvoorbeeld dat het gemiddelde absolute verschil tussen voorspelde en werkelijke waarden op deze testset een halve doelwaarde-eenheid bedraagt. Dit betekent niet dat iedere voorspelling minder dan een halve eenheid afwijkt: sommige fouten kunnen groter zijn en andere kleiner. Ook RMSE wordt na het nemen van de wortel uitgedrukt in de eenheid van de doelvariabele.",
+            "MAE and RMSE are computed against the same held-out observations. Classification predictions are discrete class labels; regression predictions remain continuous.":
+            "MAE en RMSE worden berekend op dezelfde afzonderlijke testobservaties. Classificatiemodellen voorspellen afzonderlijke klassenlabels; regressiemodellen behouden continue voorspellingen.",
+            "Cross-validation execution time is the wall-clock time for the complete cross_validate call. Mean fit time and mean score time are averages of per-fold measurements returned by scikit-learn. With parallel jobs, fold work may overlap, so the sum of the mean fold timings does not represent the wall-clock duration.":
+            "De kruisvalidatieduur is de kloktijd van de volledige aanroep van cross_validate. De gemiddelde trainingstijd en scoretijd zijn gemiddelden van de metingen per fold die scikit-learn teruggeeft. Bij parallelle uitvoering kunnen folds elkaar overlappen. De som van gemiddelde foldtijden is daarom niet gelijk aan de verstreken kloktijd.",
+            "These are run-specific measurements. They depend on hardware, parallelism, software versions, system load, data size and estimator configuration. Cross-validation execution time is the elapsed wall-clock time for the complete cross_validate call. Mean fit time and mean score time are averages of per-fold measurements returned by scikit-learn. With parallel jobs, fold work may overlap, so the sum of the mean fold timings does not represent the wall-clock duration.":
+            "Dit zijn metingen die specifiek zijn voor deze uitvoering. Ze hangen af van hardware, parallelisme, softwareversies, systeembelasting, gegevensomvang en modelinstellingen. De kruisvalidatieduur is de verstreken kloktijd van de volledige aanroep van cross_validate. De gemiddelde trainingstijd en scoretijd zijn gemiddelden van metingen per fold die scikit-learn teruggeeft. Bij parallelle uitvoering kunnen folds elkaar overlappen; de som van gemiddelde foldtijden is daarom niet gelijk aan de verstreken kloktijd.",
+            "Use this table to inspect individual examples; use aggregate metrics above to summarize performance over the full test set. The row order is the order of the held-out test observations and does not imply a ranking or time sequence. A useful manual inspection is to identify observations where models disagree, then compare the size and direction of their errors. This can reveal whether a model tends to overpredict or underpredict the target, although the full set of rows should be considered before drawing a general conclusion.":
+            "Gebruik deze tabel om afzonderlijke voorbeelden te bekijken; gebruik de samengevatte maatstaven hierboven om de prestaties over de volledige testset te beoordelen. De rijvolgorde is gelijk aan de volgorde van de afzonderlijke testobservaties en geeft geen rangschikking of tijdsvolgorde aan. Een nuttige handmatige controle is om observaties te zoeken waarbij modellen van elkaar verschillen en vervolgens de grootte en richting van hun fouten te vergelijken. Zo kan zichtbaar worden of een model de doelwaarde meestal te hoog of te laag voorspelt. Bekijk de volledige verzameling rijen voordat je een algemene conclusie trekt.",
+        })
+        passages.update({
+            "For a classifier, the predicted class label is used as the model's encoded class value. For a regressor, a continuous value is compared directly with the actual target; it is not rounded before the error is calculated. Consider this table together with weighted/macro F1 and the confusion matrices. MAE and RMSE do not capture every aspect of a classification problem.":
+            "Bij een classifier wordt het voorspelde klassenlabel gebruikt als de gecodeerde klassewaarde van het model. Bij een regressiemodel wordt een continue waarde rechtstreeks vergeleken met de werkelijke doelwaarde; deze wordt niet afgerond voordat de fout wordt berekend. Bekijk deze tabel samen met gewogen/macro-F1 en de confusiematrices. MAE en RMSE beschrijven niet ieder aspect van een classificatieprobleem.",
+            "For example, suppose the actual numeric target is 7. A prediction of 6 has an absolute error of 1, while a prediction of 3 has an absolute error of 4. Accuracy counts both class predictions as incorrect, but MAE and RMSE distinguish their numerical distance from the actual value. This comparison is meaningful when target labels have a numeric order.":
+            "Stel bijvoorbeeld dat de werkelijke numerieke doelwaarde 7 is. Een voorspelling van 6 heeft een absolute fout van 1, terwijl een voorspelling van 3 een absolute fout van 4 heeft. Nauwkeurigheid beschouwt beide klassevoorspellingen als onjuist, maar MAE en RMSE maken onderscheid tussen de numerieke afstanden tot de werkelijke waarde. Deze vergelijking is betekenisvol wanneer doelklassen een numerieke volgorde hebben.",
+            "Overall averages can hide weak performance on particular target classes. This table reports precision, recall, F1 and support for each class and classifier. Support is the number of actual test observations in that class. Compare the class-level F1 scores and recall values to identify labels that are difficult for a model to recognize.":
+            "Algemene gemiddelden kunnen zwakke prestaties op bepaalde doelklassen verhullen. Deze tabel toont precisie, recall, F1 en support voor iedere klasse en classifier. Support is het aantal werkelijke testobservaties in die klasse. Vergelijk de F1-scores en recall-waarden per klasse om te bepalen welke labels een model moeilijk herkent.",
+            "Each row corresponds to one held-out test observation. The Actual column contains the true target value; the other columns contain each model's prediction for that same observation. Classifier columns contain discrete labels, while regressor columns may contain decimal values. Large absolute differences indicate larger individual prediction errors.":
+            "Iedere rij komt overeen met één observatie uit de afzonderlijke testset. De kolom Werkelijk bevat de werkelijke doelwaarde; de overige kolommen bevatten de voorspelling van ieder model voor dezelfde observatie. Kolommen van classifiers bevatten afzonderlijke labels, terwijl kolommen van regressiemodellen decimale waarden kunnen bevatten. Grote absolute verschillen wijzen op grotere individuele voorspellingsfouten.",
+            "When class labels have a meaningful order, it is useful to distinguish nearby confusions from distant confusions. The matrix makes these patterns visible, while MAE and RMSE summarize numerical distance. A confusion matrix contains counts, not percentages; compare row totals before concluding that one class has a higher error rate than another.":
+            "Wanneer klassenlabels een betekenisvolle volgorde hebben, is het nuttig onderscheid te maken tussen verwarring met een nabije klasse en verwarring met een ver verwijderde klasse. De matrix maakt deze patronen zichtbaar, terwijl MAE en RMSE de numerieke afstand samenvatten. Een confusiematrix bevat aantallen en geen percentages. Vergelijk daarom de rijtotalen voordat je concludeert dat een klasse een hoger foutenpercentage heeft dan een andere klasse.",
+        })
+
+        generic_passages = {
+            "This experiment compares machine-learning models using a supervised dataset. The target variable is <code>{target}</code>; the remaining columns are input features. No assumptions are made here about the subject area or meaning of the target. The counts below describe the data actually prepared in this run.":
+            "Dit experiment vergelijkt machine-learningmodellen op basis van een dataset voor begeleid leren. De doelvariabele is <code>{target}</code>; de overige kolommen zijn invoerkenmerken. Dit rapport doet geen aannames over het toepassingsgebied of de betekenis van de doelvariabele. De onderstaande aantallen beschrijven de gegevens die in deze uitvoering daadwerkelijk zijn voorbereid.",
+            "Load the configured dataset and inspect its structure, data types and missing values.":
+            "Laad de in de configuratie opgegeven dataset en inspecteer de structuur, gegevenstypen en ontbrekende waarden.",
+            "Remove incomplete rows, separate the feature matrix <code>X</code> from target vector <code>y</code>, and prepare the target values for modelling.":
+            "Verwijder onvolledige rijen, splits de kenmerkentabel <code>X</code> af van de doelvector <code>y</code> en bereid de doelwaarden voor op modellering.",
+            "Split the observations into training and test partitions using the configured test fraction and random state. Classification uses stratification where applicable.":
+            "Verdeel de observaties in een trainingsset en testset met het ingestelde testpercentage en de ingestelde random state. Bij classificatie wordt waar mogelijk gestratificeerd.",
+            "Run cross-validation on the training data only: <code>StratifiedKFold</code> for classification and <code>KFold</code> for regression.":
+            "Voer kruisvalidatie uitsluitend uit op de trainingsgegevens: <code>StratifiedKFold</code> voor classificatie en <code>KFold</code> voor regressie.",
+            "Fit each estimator on the full training partition and evaluate it on the untouched test partition.":
+            "Train ieder model op de volledige trainingsset en beoordeel het op de onaangeroerde testset.",
+            "Save result tables, confusion matrices, visualizations and this report.":
+            "Sla resultaatstabellen, confusiematrices, visualisaties en dit rapport op.",
+            "Classification treats each target value as a separate category and predicts one of the known labels. Regression treats the target as a numeric quantity and predicts a continuous value. When the target is ordered, the distance between values can matter: predicting a nearby value may be a smaller error than predicting a distant value. MAE and RMSE capture numerical distance, while classification metrics show exact-label performance and class-specific behavior.":
+            "Bij classificatie wordt iedere doelwaarde als een afzonderlijke categorie behandeld en voorspelt het model een van de bekende labels. Bij regressie wordt de doelvariabele als een numerieke grootheid behandeld en voorspelt het model een continue waarde. Wanneer de doelwaarden een volgorde hebben, kan de afstand ertussen van belang zijn: een voorspelling van een nabije waarde kan een kleinere fout zijn dan een voorspelling van een ver verwijderde waarde. MAE en RMSE meten de numerieke afstand; classificatiemaatstaven tonen de prestaties op exacte labels en per klasse.",
+            "The held-out test partition is not used to select or fit models during cross-validation. In each cross-validation run, the training partition is divided into folds. Each fold is used once for validation while the other folds are used to fit the model. The mean summarizes performance across folds; the standard deviation describes variation between folds. This gives a view of stability in addition to the single held-out test score.":
+            "De afzonderlijke testset wordt niet gebruikt om modellen te selecteren of te trainen tijdens de kruisvalidatie. Bij iedere kruisvalidatie wordt de trainingsset verdeeld in folds. Iedere fold wordt één keer als validatieset gebruikt; de overige folds worden gebruikt om het model te trainen. Het gemiddelde vat de prestaties over de folds samen; de standaarddeviatie beschrijft de variatie tussen folds. Dit geeft naast de afzonderlijke testscore inzicht in de stabiliteit.",
+            "The input features are the columns supplied to the algorithms. Their meaning depends on the dataset and its documentation. A model learns statistical relationships between these input columns and the target values in the training data. Predictions are estimates based on learned patterns; they do not establish that an input feature causes a target value.":
+            "De invoerkenmerken zijn de kolommen die aan de algoritmen worden aangeboden. Hun betekenis hangt af van de dataset en de bijbehorende documentatie. Een model leert statistische verbanden tussen deze invoerkolommen en de doelwaarden in de trainingsgegevens. Voorspellingen zijn schattingen op basis van aangeleerde patronen; ze tonen niet aan dat een invoerkenmerk een doelwaarde veroorzaakt.",
+            "Each classifier predicts one discrete target label. Accuracy is the fraction of exact matches. Precision asks how many predictions assigned to a class were correct; recall asks how many actual members of a class were found. Weighted averages weight each class by its number of test observations, while macro F1 gives every class equal weight.":
+            "Iedere classifier voorspelt één afzonderlijk doelklassenlabel. Nauwkeurigheid is het aandeel exacte overeenkomsten. Precisie geeft aan welk deel van de voorspellingen voor een klasse correct was; recall geeft aan welk deel van de werkelijke observaties van een klasse is gevonden. Bij gewogen gemiddelden telt iedere klasse mee naar verhouding van het aantal testobservaties; bij macro-F1 telt iedere klasse even zwaar.",
+            "A regressor predicts a continuous target value. MAE is the average absolute distance between prediction and actual score. RMSE also measures error in target-value units, but penalizes large errors more strongly. R² compares the model with a baseline that always predicts the mean target value.":
+            "Een regressiemodel voorspelt een continue doelwaarde. MAE is de gemiddelde absolute afstand tussen de voorspelling en de werkelijke waarde. RMSE meet de fout eveneens in de eenheid van de doelvariabele, maar bestraft grote fouten sterker. R² vergelijkt het model met een basisvoorspelling die altijd het gemiddelde van de doelvariabele voorspelt.",
+            "Overall averages can hide weak performance on particular target classes. This table reports precision, recall, F1 and support for each class and classifier. Support is the number of actual test observations in that class. Compare the class-level F1 scores and recall values to identify labels that are difficult for a model to recognize.":
+            "Algemene gemiddelden kunnen zwakke prestaties op bepaalde doelklassen verhullen. Deze tabel toont precisie, recall, F1 en support voor iedere klasse en classifier. Support is het aantal werkelijke testobservaties in die klasse. Vergelijk de F1-scores en recall-waarden per klasse om te bepalen welke labels een model moeilijk herkent.",
+            "The Actual column contains the true target value; the other columns contain each model's prediction for that same observation. Classifier columns contain discrete labels, while regressor columns may contain decimal values. Large absolute differences indicate larger individual prediction errors.":
+            "De kolom Werkelijk bevat de werkelijke doelwaarde; de overige kolommen bevatten de voorspelling van ieder model voor dezelfde observatie. Kolommen van classifiers bevatten afzonderlijke labels, terwijl kolommen van regressiemodellen decimale waarden kunnen bevatten. Grote absolute verschillen wijzen op grotere individuele voorspellingsfouten.",
+            "When class labels have an order, it is useful to distinguish nearby confusions from distant confusions. The matrix makes these patterns visible, while MAE and RMSE summarize numerical distance. A confusion matrix contains counts, not percentages; compare row totals before concluding that one class has a higher error rate than another.":
+            "Wanneer klassenlabels een volgorde hebben, is het nuttig onderscheid te maken tussen verwarring met een nabije klasse en verwarring met een ver verwijderde klasse. De matrix maakt deze patronen zichtbaar, terwijl MAE en RMSE de numerieke afstand samenvatten. Een confusiematrix bevat aantallen en geen percentages. Vergelijk daarom de rijtotalen voordat je concludeert dat een klasse een hoger foutenpercentage heeft dan een andere klasse.",
+        }
+        passages.update(generic_passages)
+
 
         # HTML source strings are often wrapped across several lines. Match
         # passage text independent of whitespace so no English paragraph is
@@ -419,71 +497,399 @@ class DutchHTMLReportGenerator(HTMLReportGenerator):
             document = re.sub(pattern, lambda _match, value=dutch: value, document)
 
         # Translate remaining common phrases in headings, figure names and captions.
-        for english, dutch in translations.items():
+        for english, dutch in sorted(translations.items(), key=lambda item: len(item[0]), reverse=True):
             document = document.replace(english, dutch)
 
-        # Translate HTML table headers and common explanatory text.
+        # Translate remaining report-shell labels and timing formula fragments.
+        document = document.replace(
+            "Supervised classification and regression model evaluation.",
+            "Evaluatie van machine-learningmodellen voor classificatie en regressie."
+        )
+        document = document.replace("Klasseificatie", "Classificatie")
+        document = document.replace("Total Execution Time", "Totale uitvoeringstijd")
+        document = document.replace("CV Mean Fit Time", "Gemiddelde trainingstijd per fold")
+        document = document.replace("CV Mean Score Time", "Gemiddelde scoretijd per fold")
+        document = document.replace("MAE<sub>classification</sub>", "MAE<sub>classificatie</sub>")
+        document = document.replace("MAE<sub>regression</sub>", "MAE<sub>regressie</sub>")
+        document = document.replace("RMSE<sub>classification</sub>", "RMSE<sub>classificatie</sub>")
+        document = document.replace("RMSE<sub>regression</sub>", "RMSE<sub>regressie</sub>")
+        document = document.replace("CV Execution Time", "Kruisvalidatieduur")
+        document = document.replace("Fit Execution Time", "Trainingstijd")
+        document = document.replace("Predict Execution Time", "Voorspeltijd")
+        document = document.replace(
+            "Kruisvalidatieduur + Trainingstijd + Voorspeltijd",
+            "Kruisvalidatieduur + Trainingstijd + Voorspeltijd"
+        )
+        document = re.sub(
+            r"<p>These are run-specific measurements\..*?</p>",
+            """<p>Dit zijn metingen die specifiek zijn voor deze uitvoering. Ze hangen af
+van hardware, parallelisme, softwareversies, systeembelasting, gegevensomvang
+en modelinstellingen. De kruisvalidatieduur is de verstreken kloktijd van de
+volledige aanroep van <code>cross_validate</code>. De gemiddelde trainingstijd
+en scoretijd zijn gemiddelden van metingen per fold die scikit-learn teruggeeft.
+Bij parallelle uitvoering kunnen folds elkaar overlappen; de som van gemiddelde
+foldtijden is daarom niet gelijk aan de verstreken kloktijd.</p>""",
+            document, count=1, flags=re.DOTALL
+        )
         document = document.replace("No results available.", "Geen resultaten beschikbaar.")
         document = document.replace("Figures and Visualizations", "Grafieken en visualisaties")
-        document = document.replace("quality", "kwaliteit") if False else document
+
+        # Keep relative image paths: both reports and the English PNG files
+        # are stored in the same results directory.
 
         self.report_path.write_text(document, encoding="utf-8")
         print(f"Nederlandstalig HTML-rapport gegenereerd: {self.report_path}")
         return self.report_path
 
 
+
+        generic_passages = {
+            "This experiment compares machine-learning models using a supervised dataset. The target variable is <code>{target}</code>; the remaining columns are input features. No assumptions are made here about the subject area or meaning of the target. The counts below describe the data actually prepared in this run.":
+            "Dit experiment vergelijkt machine-learningmodellen op basis van een dataset voor begeleid leren. De doelvariabele is <code>{target}</code>; de overige kolommen zijn invoerkenmerken. Dit rapport doet geen aannames over het toepassingsgebied of de betekenis van de doelvariabele. De onderstaande aantallen beschrijven de gegevens die in deze uitvoering daadwerkelijk zijn voorbereid.",
+            "Load the configured dataset and inspect its structure, data types and missing values.":
+            "Laad de in de configuratie opgegeven dataset en inspecteer de structuur, gegevenstypen en ontbrekende waarden.",
+            "Remove incomplete rows, separate the feature matrix <code>X</code> from target vector <code>y</code>, and prepare the target values for modelling.":
+            "Verwijder onvolledige rijen, splits de kenmerkentabel <code>X</code> af van de doelvector <code>y</code> en bereid de doelwaarden voor op modellering.",
+            "Split the observations into training and test partitions using the configured test fraction and random state. Classification uses stratification where applicable.":
+            "Verdeel de observaties in een trainingsset en testset met het ingestelde testpercentage en de ingestelde random state. Bij classificatie wordt waar mogelijk gestratificeerd.",
+            "Run cross-validation on the training data only: <code>StratifiedKFold</code> for classification and <code>KFold</code> for regression.":
+            "Voer kruisvalidatie uitsluitend uit op de trainingsgegevens: <code>StratifiedKFold</code> voor classificatie en <code>KFold</code> voor regressie.",
+            "Fit each estimator on the full training partition and evaluate it on the untouched test partition.":
+            "Train ieder model op de volledige trainingsset en beoordeel het op de onaangeroerde testset.",
+            "Save result tables, confusion matrices, visualizations and this report.":
+            "Sla resultaatstabellen, confusiematrices, visualisaties en dit rapport op.",
+            "Classification treats each target value as a separate category and predicts one of the known labels. Regression treats the target as a numeric quantity and predicts a continuous value. When the target is ordered, the distance between values can matter: predicting a nearby value may be a smaller error than predicting a distant value. MAE and RMSE capture numerical distance, while classification metrics show exact-label performance and class-specific behavior.":
+            "Bij classificatie wordt iedere doelwaarde als een afzonderlijke categorie behandeld en voorspelt het model een van de bekende labels. Bij regressie wordt de doelvariabele als een numerieke grootheid behandeld en voorspelt het model een continue waarde. Wanneer de doelwaarden een volgorde hebben, kan de afstand ertussen van belang zijn: een voorspelling van een nabije waarde kan een kleinere fout zijn dan een voorspelling van een ver verwijderde waarde. MAE en RMSE meten de numerieke afstand; classificatiemaatstaven tonen de prestaties op exacte labels en per klasse.",
+            "The held-out test partition is not used to select or fit models during cross-validation. In each cross-validation run, the training partition is divided into folds. Each fold is used once for validation while the other folds are used to fit the model. The mean summarizes performance across folds; the standard deviation describes variation between folds. This gives a view of stability in addition to the single held-out test score.":
+            "De afzonderlijke testset wordt niet gebruikt om modellen te selecteren of te trainen tijdens de kruisvalidatie. Bij iedere kruisvalidatie wordt de trainingsset verdeeld in folds. Iedere fold wordt één keer als validatieset gebruikt; de overige folds worden gebruikt om het model te trainen. Het gemiddelde vat de prestaties over de folds samen; de standaarddeviatie beschrijft de variatie tussen folds. Dit geeft naast de afzonderlijke testscore inzicht in de stabiliteit.",
+            "The input features are the columns supplied to the algorithms. Their meaning depends on the dataset and its documentation. A model learns statistical relationships between these input columns and the target values in the training data. Predictions are estimates based on learned patterns; they do not establish that an input feature causes a target value.":
+            "De invoerkenmerken zijn de kolommen die aan de algoritmen worden aangeboden. Hun betekenis hangt af van de dataset en de bijbehorende documentatie. Een model leert statistische verbanden tussen deze invoerkolommen en de doelwaarden in de trainingsgegevens. Voorspellingen zijn schattingen op basis van aangeleerde patronen; ze tonen niet aan dat een invoerkenmerk een doelwaarde veroorzaakt.",
+            "Each classifier predicts one discrete target label. Accuracy is the fraction of exact matches. Precision asks how many predictions assigned to a class were correct; recall asks how many actual members of a class were found. Weighted averages weight each class by its number of test observations, while macro F1 gives every class equal weight.":
+            "Iedere classifier voorspelt één afzonderlijk doelklassenlabel. Nauwkeurigheid is het aandeel exacte overeenkomsten. Precisie geeft aan welk deel van de voorspellingen voor een klasse correct was; recall geeft aan welk deel van de werkelijke observaties van een klasse is gevonden. Bij gewogen gemiddelden telt iedere klasse mee naar verhouding van het aantal testobservaties; bij macro-F1 telt iedere klasse even zwaar.",
+            "A regressor predicts a continuous target value. MAE is the average absolute distance between prediction and actual score. RMSE also measures error in target-value units, but penalizes large errors more strongly. R² compares the model with a baseline that always predicts the mean target value.":
+            "Een regressiemodel voorspelt een continue doelwaarde. MAE is de gemiddelde absolute afstand tussen de voorspelling en de werkelijke waarde. RMSE meet de fout eveneens in de eenheid van de doelvariabele, maar bestraft grote fouten sterker. R² vergelijkt het model met een basisvoorspelling die altijd het gemiddelde van de doelvariabele voorspelt.",
+            "Overall averages can hide weak performance on particular target classes. This table reports precision, recall, F1 and support for each class and classifier. Support is the number of actual test observations in that class. Compare the class-level F1 scores and recall values to identify labels that are difficult for a model to recognize.":
+            "Algemene gemiddelden kunnen zwakke prestaties op bepaalde doelklassen verhullen. Deze tabel toont precisie, recall, F1 en support voor iedere klasse en classifier. Support is het aantal werkelijke testobservaties in die klasse. Vergelijk de F1-scores en recall-waarden per klasse om te bepalen welke labels een model moeilijk herkent.",
+            "The Actual column contains the true target value; the other columns contain each model's prediction for that same observation. Classifier columns contain discrete labels, while regressor columns may contain decimal values. Large absolute differences indicate larger individual prediction errors.":
+            "De kolom Werkelijk bevat de werkelijke doelwaarde; de overige kolommen bevatten de voorspelling van ieder model voor dezelfde observatie. Kolommen van classifiers bevatten afzonderlijke labels, terwijl kolommen van regressiemodellen decimale waarden kunnen bevatten. Grote absolute verschillen wijzen op grotere individuele voorspellingsfouten.",
+            "When class labels have an order, it is useful to distinguish nearby confusions from distant confusions. The matrix makes these patterns visible, while MAE and RMSE summarize numerical distance. A confusion matrix contains counts, not percentages; compare row totals before concluding that one class has a higher error rate than another.":
+            "Wanneer klassenlabels een volgorde hebben, is het nuttig onderscheid te maken tussen verwarring met een nabije klasse en verwarring met een ver verwijderde klasse. De matrix maakt deze patronen zichtbaar, terwijl MAE en RMSE de numerieke afstand samenvatten. Een confusiematrix bevat aantallen en geen percentages. Vergelijk daarom de rijtotalen voordat je concludeert dat een klasse een hoger foutenpercentage heeft dan een andere klasse.",
+        }
+        passages.update(generic_passages)
     def _replace_confusion_matrix_section(self, document, evaluation, dataset):
-        """Render all classifier confusion matrices directly in Dutch."""
+        """Render readable, responsive Dutch confusion-matrix tables."""
         parts = [
             '<section id="confusion-matrices">',
-            "<h2>Confusiematrices</h2>",
-            """
-<p>Iedere matrix is berekend op dezelfde afzonderlijke testverzameling.
+            '<h2>Confusiematrices</h2>',
+            """<p>Iedere matrix is berekend op dezelfde afzonderlijke testverzameling.
 De rijen tonen de werkelijke klassen; de kolommen tonen de voorspelde klassen.
 De waarden zijn aantallen observaties, geen percentages.</p>
 <h3>Een confusiematrix lezen</h3>
-<p>De hoofddiagonaal bevat de correcte voorspellingen. Waarden buiten de
-diagonaal laten zien welke werkelijke klasse met welke andere klasse wordt
-verward. Een waarde in rij 7 en kolom 6 betekent bijvoorbeeld dat een
-observatie met werkelijke klasse 7 als klasse 6 is voorspeld.</p>
-<p>De som van een rij is het aantal werkelijke testobservaties van die klasse.
-De som van een kolom is het aantal voorspellingen voor die klasse. Omdat
-klassen geordend kunnen zijn, is ook de afstand tussen verwarde klassen
-relevant: een verwisseling met een naburige klasse is iets anders dan een
-verwisseling met een ver verwijderde klasse.</p>
-<div class="formula">
-<strong>Recall voor klasse k</strong> = C<sub>kk</sub> / som van rij k<br>
-<strong>Precisie voor klasse k</strong> = C<sub>kk</sub> / som van kolom k
-</div>
-"""
+<p>De diagonaal bevat de correcte voorspellingen. De overige cellen tonen
+welke klassen met elkaar worden verward. De laatste rij en kolom tonen de totalen.</p>""",
         ]
-        labels = list(dataset.quality_labels)
+        labels = list(getattr(dataset, "class_labels",
+                              getattr(dataset, "quality_labels", [])))
         if not evaluation.confusion_matrices:
-            parts.append("<p>Er zijn geen confusiematrices beschikbaar.</p>")
+            parts.append('<p>Er zijn geen confusiematrices beschikbaar.</p>')
         else:
-            for model_name, matrix in evaluation.confusion_matrices.items():
-                frame = pd.DataFrame(
-                    matrix, index=[str(label) for label in labels],
-                    columns=[str(label) for label in labels]
-                )
-                frame.index.name = "Werkelijke klasse"
-                frame.columns.name = "Voorspelde klasse"
-                parts.append(f"<h3>{html.escape(str(model_name))}</h3>")
+            for model_name, raw_matrix in evaluation.confusion_matrices.items():
+                frame = pd.DataFrame(raw_matrix)
+                if frame.shape[0] != frame.shape[1]:
+                    parts.append(f'<h3>{html.escape(str(model_name))}</h3><p>Ongeldige matrix: het aantal rijen en kolommen verschilt.</p>')
+                    continue
+                if len(labels) != frame.shape[0]:
+                    matrix_labels = list(range(frame.shape[0]))
+                else:
+                    matrix_labels = labels
+                frame.index = [str(x) for x in matrix_labels]
+                frame.columns = [str(x) for x in matrix_labels]
+                frame.index.name = 'Werkelijke klasse ↓ / Voorspelde klasse →'
+                frame['Rijtotaal'] = frame.sum(axis=1)
+                totals = frame.drop(columns=['Rijtotaal']).sum(axis=0)
+                totals['Rijtotaal'] = frame['Rijtotaal'].sum()
+                frame.loc['Kolomtotaal'] = totals
+                parts.append(f'<h3>{html.escape(str(model_name))}</h3>')
+                parts.append('<div class="confusion-matrix-scroll" role="region" tabindex="0" aria-label="Confusiematrix">')
                 parts.append(frame.to_html(
-                    border=0, classes="results-table confusion-matrix", escape=True
+                    border=0, classes='results-table confusion-matrix',
+                    escape=True, na_rep='0'
                 ))
-                parts.append(
-                    "<p class='table-explanation'>De diagonaal toont het aantal "
-                    "correcte voorspellingen; de overige cellen tonen de "
-                    "classificatiefouten.</p>"
-                )
-        parts.append("</section>")
-        replacement = "\\n".join(parts)
+                parts.append('</div>')
+                parts.append('<p class="table-explanation">De hoofddiagonaal bevat correcte voorspellingen. Cellen buiten de diagonaal bevatten classificatiefouten. Gebruik de schuifbalk onder de tabel als niet alle kolommen tegelijk zichtbaar zijn.</p>')
+        parts.append('</section>')
+        replacement = '\n'.join(parts)
         pattern = r'<section id="confusion-matrices">.*?</section>'
-        updated, count = re.subn(
-            pattern, lambda _match: replacement, document,
-            count=1, flags=re.DOTALL
-        )
+        updated, count = re.subn(pattern, lambda _match: replacement,
+                                 document, count=1, flags=re.DOTALL)
         if count == 0:
-            updated = updated.replace("</main>", replacement + "\\n</main>", 1)
+            updated = updated.replace('</main>', replacement + '\n</main>', 1)
+        css = """
+.confusion-matrix-scroll { width:100%; max-width:100%; overflow-x:auto; margin:14px 0; border:1px solid #d5dce5; border-radius:7px; -webkit-overflow-scrolling:touch; }
+.results-table.confusion-matrix { width:max-content; min-width:100%; border-collapse:collapse; margin:0; font-variant-numeric:tabular-nums; }
+.results-table.confusion-matrix th, .results-table.confusion-matrix td { min-width:52px; padding:9px 12px; text-align:center; white-space:nowrap; border:1px solid #dce2e9; }
+.results-table.confusion-matrix thead th { background:#294d70; color:#fff; }
+.results-table.confusion-matrix tbody th { background:#e9eef4; text-align:left; }
+.results-table.confusion-matrix tbody tr td:first-of-type { background:#d9eee2; font-weight:700; }
+.results-table.confusion-matrix tbody tr:last-child th, .results-table.confusion-matrix tbody tr:last-child td { background:#edf1f5; font-weight:700; }
+"""
+        if '</style>' in updated:
+            updated = updated.replace('</style>', css + '\n</style>', 1)
         return updated
+
+    def _add_report_introduction(self, sections, navigation, dataset):
+        """Add a generic Dutch overview for any supervised dataset."""
+        anchor = "experiment-overview"
+        navigation.append(self._link("Overzicht van het experiment", anchor))
+        target = html.escape(str(getattr(dataset, "target_column", "doelvariabele")))
+        labels = getattr(dataset, "class_labels", getattr(dataset, "quality_labels", []))
+        sections.append(f"""
+<section id="{anchor}">
+<h2>Overzicht van het experiment</h2>
+<p>Dit experiment vergelijkt machine-learningmodellen op basis van een dataset
+voor begeleid leren. De doelvariabele is <code>{target}</code>; de overige
+kolommen zijn invoerkenmerken. Dit rapport doet geen aannames over het
+toepassingsgebied of de betekenis van de doelvariabele. De onderstaande
+aantallen beschrijven de gegevens die in deze uitvoering zijn voorbereid.</p>
+<div class="metric-explainer">
+<strong>Dataset in deze uitvoering</strong>
+<ul>
+<li>Voorbewerkte observaties: {dataset.number_of_observations}</li>
+<li>Invoerkenmerken: {dataset.number_of_features}</li>
+<li>Afzonderlijke testobservaties: {len(dataset.y_test)}</li>
+<li>Doelklassen: {", ".join(map(str, labels))}</li>
+</ul>
+</div>
+<h3>Experimentele werkwijze</h3>
+<ol>
+<li>Laad de geconfigureerde dataset en inspecteer de structuur, gegevenstypen en ontbrekende waarden.</li>
+<li>Verwijder onvolledige rijen en splits de kenmerkentabel <code>X</code> af van de doelvector <code>y</code>.</li>
+<li>Verdeel de observaties in een trainingsset en testset met het ingestelde testpercentage en de ingestelde random state.</li>
+<li>Voer kruisvalidatie uitsluitend uit op de trainingsgegevens: <code>StratifiedKFold</code> voor classificatie en <code>KFold</code> voor regressie.</li>
+<li>Train ieder model op de volledige trainingsset en beoordeel het op de onaangeroerde testset.</li>
+<li>Sla resultaatstabellen, confusiematrices, visualisaties en dit rapport op.</li>
+</ol>
+<h3>Waarom zowel classificatie als regressie gebruiken?</h3>
+<p>Bij classificatie wordt iedere doelwaarde als een afzonderlijke categorie
+behandeld. Het model voorspelt een van de bekende labels. Bij regressie wordt
+de doelvariabele als een numerieke grootheid behandeld en voorspelt het model
+een continue waarde. Wanneer doelwaarden geordend zijn, kan de afstand tussen
+waarden van belang zijn. MAE en RMSE meten die numerieke afstand; classificatie-
+maatstaven tonen de prestaties op exacte labels en per klasse.</p>
+</section>
+""")
+
+    def _add_explanatory_sections(self, sections, navigation, dataset):
+        """Add Dutch explanations matching the depth of the English report."""
+        anchor = "how-to-read-this-report"
+        navigation.append(self._link("Deze rapportage lezen", anchor))
+        target = html.escape(str(getattr(dataset, "target_column", "doelvariabele")))
+        sections.append(f"""
+<section id="{anchor}">
+<h2>Deze rapportage lezen</h2>
+<p>Dit rapport vergelijkt machine-learningmethoden voor een supervised
+voorspeltaak. Het bevat twee formuleringen: classificatie en regressie.
+De resultaten zijn gebaseerd op dezelfde voorbereide dataset en dezelfde
+afzonderlijke testobservaties. Daardoor kunnen numerieke voorspellingsfouten
+onderling worden vergeleken.</p>
+
+<h3>Wat het experiment doet</h3>
+<ol>
+<li><strong>Gegevens laden.</strong> Het project leest de dataset die in de
+configuratie is opgegeven. De doelkolom is <code>{target}</code>; de overige
+kolommen worden als invoerkenmerken gebruikt.</li>
+<li><strong>Gegevens voorbereiden.</strong> Onvolledige rijen worden verwijderd.
+De kenmerkentabel <code>X</code> wordt gescheiden van de doelvector
+<code>y</code>. De doelwaarden worden voorbereid in de representatie die
+de modellen nodig hebben.</li>
+<li><strong>Train-/testverdeling maken.</strong> De observaties worden verdeeld
+in een trainingsset en een testset volgens het ingestelde testpercentage en
+de random state. Bij classificatie wordt waar mogelijk gestratificeerd,
+zodat de klassenverhoudingen behouden blijven.</li>
+<li><strong>Modellen evalueren.</strong> Elk model wordt met kruisvalidatie
+op de trainingsset beoordeeld. Daarna wordt het op de volledige trainingsset
+getraind en op de afzonderlijke testset geëvalueerd.</li>
+<li><strong>Resultaten opslaan en visualiseren.</strong> Het project schrijft
+resultaatstabellen, confusiematrices, grafieken en dit HTML-rapport.</li>
+</ol>
+
+<h3>Overzicht van de dataset</h3>
+<p>De dataset bevat observaties, invoerkenmerken en een doelvariabele. De
+rapportkop toont het aantal observaties en kenmerken na de voorbereidende
+stappen, samen met het aantal testobservaties. Gebruik deze aantallen bij de
+interpretatie van de huidige uitvoering. De doelkolom <code>{target}</code>
+bevat de waarde die wordt voorspeld. Het rapport toont niet aan dat een
+afzonderlijk kenmerk een bepaalde doelwaarde veroorzaakt; een voorspellend
+verband is geen bewijs voor causaliteit.</p>
+
+<h3>Classificatie en regressie: wat is het verschil?</h3>
+<p><strong>Classificatie</strong> behandelt ieder doelklassenlabel als een
+afzonderlijke categorie. Een classifier geeft een van de labels uit de
+trainingsgegevens terug. Maatstaven zoals nauwkeurigheid, precisie, recall
+en F1 beschrijven hoe goed voorspelde labels overeenkomen met werkelijke labels.</p>
+<p><strong>Regressie</strong> behandelt de doelvariabele als een numerieke
+variabele. Een regressiemodel geeft een continue numerieke voorspelling terug,
+die tussen waargenomen doelwaarden kan liggen. MAE, RMSE en R² beschrijven
+de numerieke afstand tussen voorspellingen en werkelijke waarden.</p>
+<p>Wanneer doelwaarden geordend zijn, kan de afstand tussen voorspellingen
+van belang zijn: een voorspelling van een nabije waarde kan een kleinere fout
+zijn dan een voorspelling van een ver verwijderde waarde. MAE en RMSE houden
+rekening met die afstand, in tegenstelling tot gewone nauwkeurigheid.
+Classificatie voorspelt echter afzonderlijke labels en regressie continue waarden.</p>
+
+<h3>Hoe de gegevensverdeling en kruisvalidatie werken</h3>
+<p>De testset blijft buiten de kruisvalidatie en wordt gebruikt voor de
+uiteindelijke testresultaten. Kruisvalidatie wordt uitsluitend op de
+trainingsset uitgevoerd. Bij K-fold-kruisvalidatie wordt de trainingsdata
+verdeeld in folds. Iedere fold wordt één keer als validatiefold gebruikt;
+de overige folds dienen om het model te trainen. Het gemiddelde vat de
+prestaties over folds samen; de standaarddeviatie geeft aan hoeveel de
+scores tussen folds varieerden.</p>
+<p>Voor classificatie wordt <code>StratifiedKFold</code> gebruikt. Deze
+methode probeert de klassenverhoudingen in iedere fold te behouden. Voor
+regressie wordt gewone <code>KFold</code> gebruikt. Beide methoden schudden
+de gegevens met de ingestelde random state. Kruisvalidatie geeft inzicht in
+de consistentie op de trainingsgegevens; de afzonderlijke testset levert
+een onafhankelijke eindevaluatie.</p>
+
+<h3>Kenmerkschaling en datalekken</h3>
+<p>Sommige algoritmen zijn gevoelig voor de schaal van invoerkenmerken.
+Voor deze modellen plaatst het project <code>StandardScaler</code> en het
+model samen in een scikit-learn-pipeline. Omdat de pipeline binnen de
+kruisvalidatie wordt geëvalueerd, wordt de scaler alleen op het trainingsdeel
+van iedere fold aangepast. Zo wordt voorkomen dat informatie uit de
+validatiefold in de schaling terechtkomt. Boomgebaseerde modellen worden
+doorgaans zonder standaardisering gebruikt.</p>
+<div class="formula">
+z = (x − μ<sub>training</sub>) / σ<sub>training</sub>
+</div>
+
+<h3>Classificatiemaatstaven</h3>
+<ul>
+<li><strong>Nauwkeurigheid (accuracy):</strong> het aandeel testobservaties
+waarvoor de voorspelde klasse exact overeenkomt met de werkelijke klasse.</li>
+<li><strong>Precisie:</strong> van de observaties die aan een klasse zijn
+toegewezen, welk deel correct is. Gewogen precisie weegt klassen op basis
+van hun support.</li>
+<li><strong>Recall:</strong> van de observaties die werkelijk tot een klasse
+behoren, welk deel wordt herkend. Gewogen recall gebruikt support als gewicht.</li>
+<li><strong>Gewogen F1:</strong> het naar support gewogen gemiddelde van de
+F1-scores per klasse. F1 combineert precisie en recall via hun harmonisch gemiddelde.</li>
+<li><strong>Macro-F1:</strong> het ongewogen gemiddelde van de F1-scores
+van alle afzonderlijke klassen. Iedere klasse telt even zwaar mee.</li>
+<li><strong>Confusiematrix:</strong> een tabel met aantallen die werkelijke
+en voorspelde klassen vergelijkt. Rijen zijn werkelijke labels en kolommen
+voorspelde labels. De diagonaal bevat correcte voorspellingen.</li>
+</ul>
+<div class="formula">
+<strong>Precisie</strong> = TP / (TP + FP)<br>
+<strong>Recall</strong> = TP / (TP + FN)<br>
+<strong>F1</strong> = 2 × (Precisie × Recall) / (Precisie + Recall)
+</div>
+<p>Gewogen maatstaven worden sterker beïnvloed door klassen met veel
+observaties. Bij macro-F1 tellen zeldzame en veelvoorkomende klassen even
+zwaar. Een verschil tussen gewogen F1 en macro-F1 kan erop wijzen dat de
+prestaties per klasse uiteenlopen. Bekijk de resultaten per klasse en de
+confusiematrices om te zien waar die verschillen optreden.</p>
+
+<h3>Regressiemaatstaven</h3>
+<ul>
+<li><strong>MAE (Mean Absolute Error):</strong> het gemiddelde van de
+absolute verschillen tussen voorspelde en werkelijke doelwaarden.</li>
+<li><strong>RMSE (Root Mean Squared Error):</strong> de wortel uit de
+gemiddelde gekwadrateerde voorspellingsfout. Grote fouten hebben hierdoor
+meer invloed op RMSE dan op MAE.</li>
+<li><strong>R² (determinatiecoëfficiënt):</strong> geeft aan hoe goed de
+voorspellingen de variatie in de doelvariabele verklaren ten opzichte van
+een basisvoorspelling met het gemiddelde. Een waarde dichter bij 1 wijst
+op een betere aansluiting; een negatieve testwaarde betekent dat het model
+slechter presteert dan de gemiddelde basisvoorspelling.</li>
+</ul>
+<div class="formula">
+<strong>MAE</strong> = (1 / N) × Σ |y<sub>i</sub> − ŷ<sub>i</sub>|<br>
+<strong>RMSE</strong> = √[(1 / N) × Σ (y<sub>i</sub> − ŷ<sub>i</sub>)²]<br>
+<strong>R²</strong> = 1 − [Σ(y<sub>i</sub> − ŷ<sub>i</sub>)² / Σ(y<sub>i</sub> − ȳ)²]
+</div>
+<p>Voor MAE en RMSE geldt: hoe lager de waarde, hoe kleiner de fout. Voor
+R² geldt: hoe hoger de waarde, hoe beter de aansluiting op de gegevens ten
+opzichte van de basisvoorspelling. R² kan op afzonderlijke testgegevens
+negatief zijn en is niet het percentage correcte voorspellingen.</p>
+
+<h3>Classificatie en regressie eerlijk vergelijken</h3>
+<p>De gecombineerde vergelijking rapporteert MAE en RMSE voor beide
+taaktypen op dezelfde testobservaties. Classifiers geven afzonderlijke
+klassenlabels terug. Regressievoorspellingen blijven continu en worden
+<strong>niet afgerond</strong> voordat MAE en RMSE worden berekend. De
+vergelijking geeft inzicht in numerieke fouten, maar maakt classificatie
+en regressie niet tot dezelfde taak. Bekijk ook de classificatiemaatstaven,
+resultaten per klasse en confusiematrices.</p>
+
+<h3>Metingen van uitvoeringstijden</h3>
+<p>De tabel met uitvoeringstijden maakt onderscheid tussen de verstreken
+kloktijd voor de volledige kruisvalidatie en de gemiddelde training- en
+scoretijden per fold die scikit-learn rapporteert. Ook worden de tijd voor
+het trainen van het definitieve model op de volledige trainingsset en de
+voorspeltijd op de testset weergegeven. De totale uitvoeringstijd is de
+som van de kruisvalidatieduur, definitieve trainingstijd en voorspeltijd.</p>
+<p>Uitvoeringstijden hangen af van de computer, beschikbare processorkracht,
+softwareversies, gegevensomvang, modelinstellingen en parallelle uitvoering.
+Het zijn metingen van deze uitvoering en geen universele snelheidswaarborgen.
+De kloktijd van de volledige kruisvalidatie en gemiddelde foldtijden zijn
+verschillende metingen en mogen niet als dezelfde grootheid worden opgeteld.</p>
+
+<h3>De grafieken begrijpen</h3>
+<ul>
+<li><strong>Classificatievergelijking:</strong> vergelijkt modellen met
+gewogen F1. Hogere waarden zijn beter.</li>
+<li><strong>Regressievergelijking:</strong> vergelijkt MAE en RMSE. Lagere
+waarden zijn beter.</li>
+<li><strong>Werkelijk versus voorspeld:</strong> toont de werkelijke
+testwaarden tegenover de voorspellingen van het regressiemodel met de
+laagste MAE op de testset. Punten dichter bij de diagonaal hebben kleinere fouten.</li>
+<li><strong>Confusiematrices:</strong> tonen de verdeling van correcte en
+onjuiste klassevoorspellingen voor iedere classifier.</li>
+<li><strong>Kenmerkbelangrijkheid:</strong> toont, indien beschikbaar, de
+belangrijkheidswaarden die een getraind boomgebaseerd model beschikbaar
+stelt. Deze waarden beschrijven het interne belang in het model en bewijzen
+geen oorzakelijk verband.</li>
+</ul>
+
+<h3>Modelrangschikkingen interpreteren</h3>
+<p>Er bestaat geen enkele maatstaf die alle aspecten van modelprestaties
+beschrijft. Gebruik bij classificatie gewogen F1 samen met nauwkeurigheid,
+macro-F1, maatstaven per klasse en confusiematrices. Gebruik bij regressie
+MAE en RMSE samen en betrek R² bij de interpretatie. Vergelijk de
+kruisvalidatieresultaten met de testresultaten. Een groot verschil kan
+betekenen dat de prestaties gevoelig zijn voor de gekozen gegevensverdeling,
+maar verklaart op zichzelf niet waarom.</p>
+<p>Houd bij de modelkeuze ook rekening met uitvoeringstijd en de vraag of
+het voorspelgedrag past bij het beoogde gebruik. Het model met de kleinste
+numerieke fout is niet automatisch voor iedere toepassing de beste keuze.</p>
+
+<h3>Beperkingen en zorgvuldige interpretatie</h3>
+<ul>
+<li>Dit is een experimentele vergelijking van modellen en geen gevalideerd
+productiesysteem voor besluitvorming.</li>
+<li>Resultaten hangen af van de dataset, geselecteerde kenmerken,
+train-/testverdeling, random seed, modelinstellingen en softwareomgeving.</li>
+<li>De testset is één afzonderlijke steekproef. Andere verdelingen of
+externe gegevens kunnen andere resultaten opleveren.</li>
+<li>MAE en RMSE beschrijven niet ieder aspect van classificatie, vooral
+niet wanneer klassenlabels een betekenisvolle volgorde hebben.</li>
+<li>Het project evalueert de ingestelde modellen; hyperparameteroptimalisatie
+maakt niet noodzakelijk deel uit van deze werkwijze.</li>
+<li>Kenmerkbelangrijkheid is geen causale verklaring. Aanvullende methoden,
+zoals permutation importance of SHAP, kunnen nodig zijn voor verdere uitleg.</li>
+</ul>
+
+<h3>Reproduceerbaarheid</h3>
+<p>Het project gebruikt een vaste random state voor de train-/testverdeling,
+het schudden bij kruisvalidatie en waar toepasselijk stochastische modellen.
+Reproduceerbaarheid kan desondanks afhangen van pakketversies en de
+uitvoeringsomgeving. Leg de softwareomgeving en configuratie samen met de
+resultaten vast wanneer exacte reproduceerbaarheid belangrijk is.</p>
+<p><strong>Huidige uitvoering:</strong> {dataset.number_of_observations}
+voorbewerkte observaties, {dataset.number_of_features} invoerkenmerken en
+{len(dataset.y_test)} afzonderlijke testobservaties.</p>
+</section>
+""")

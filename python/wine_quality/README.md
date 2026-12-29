@@ -1,129 +1,96 @@
 <!-- Copyright (c) 2026 Freek van den Berg -->
-# Wine Quality Prediction: Classification and Regression
+(c) 2026 Freek van den Berg
 
-A Python machine-learning project comparing classification and regression algorithms for predicting red wine quality from physicochemical measurements.
+# Machine Learning Model Evaluation: Classification and Regression
 
-The project uses the **Red Wine Quality** dataset from the [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/186/wine+quality). It produces CSV evaluation results, PNG visualizations and a self-contained HTML report with embedded figures and clickable navigation.
+A configurable Python project for comparing classification and regression
+algorithms on supervised datasets. The pipeline evaluates the same prepared
+dataset with both task formulations, saves numerical results, generates every
+visualization in English and Dutch, and creates two self-contained HTML reports.
 
-## Project goals
+## Features
 
-- Explore the relationship between wine measurements and quality scores.
-- Compare classification and regression algorithms.
-- Evaluate models using a consistent train/test split and cross-validation.
-- Compare classification and regression errors using MAE and RMSE.
-- Generate figures and a navigable HTML report.
-
-## Dataset
-
-This project uses the red-wine CSV file from UCI.
-
-- Target: `quality`
-- Input variables: 11 physicochemical features
-- Observations: 1,599 in the original dataset
-- Quality scores: integers from 3 through 8
-
-The dataset is downloaded automatically on the first run, so an internet connection is required by default.
+- Multiple datasets configured through `datasets.config`.
+- CSV loading with automatic separator detection.
+- Classification and regression model evaluation.
+- Train/test evaluation and cross-validation.
+- CSV result tables and confusion matrices.
+- Two complete visualization sets: English and Dutch.
+- Separate English and Dutch HTML reports, each embedding only its own figures.
+- Dutch confusion-matrix tables and Dutch confusion-matrix plots.
+- Verified ZIP archiving followed by removal of the unzipped result directory.
 
 ## Project structure
 
 ```text
-wine_quality_project/
+project/
 ├── main.py
+├── datasets.config
 ├── dataset.py
 ├── models.py
 ├── evaluation.py
 ├── results_saver.py
 ├── visualization.py
+├── visualization_nl.py
 ├── html_report_generator.py
+├── html_report_generator_nl.py
+├── results_archiver.py
 ├── requirements.txt
-├── README.md
-└── wine_quality_results/       # generated when the project runs
-    ├── evaluation_report.html
-    ├── classifier_results.csv
-    ├── class_results.csv
-    ├── regression_results.csv
-    ├── classification_vs_regression.csv
-    ├── confusion_matrix_*.csv
-    └── *.png
+└── README.md
 ```
 
 ### Module responsibilities
 
 | Module | Responsibility |
 |---|---|
-| `main.py` | Reads dataset definitions from `datasets.config` and coordinates each experiment. |
-| `datasets.config` | Lists the CSV/URL, target column and output directory for each dataset. |
-| `results_archiver.py` | Creates and verifies a ZIP archive, then removes the unzipped results directory. |
-| `dataset.py` | Loads, explores, prepares and splits the dataset. |
-| `models.py` | Defines classification and regression estimators. |
-| `evaluation.py` | Trains models and calculates evaluation metrics. |
-| `results_saver.py` | Saves result tables and confusion matrices as CSV. |
-| `visualization.py` | Generates PNG figures. |
-| `html_report_generator.py` | Generates the standalone HTML report with embedded figures and anchor navigation. |
+| `main.py` | Coordinates dataset loading, model evaluation, visualizations, reports and archiving. |
+| `datasets.config` | Defines each dataset's CSV path or URL, target column and output directory. |
+| `dataset.py` | Loads, inspects, prepares and splits the dataset. |
+| `models.py` | Defines the classification and regression estimators. |
+| `evaluation.py` | Trains models and calculates metrics, predictions and confusion matrices. |
+| `results_saver.py` | Saves result tables and confusion matrices as CSV files. |
+| `visualization.py` | Generates the English PNG visualizations (`*_en.png`). |
+| `visualization_nl.py` | Legacy compatibility module; the main workflow no longer generates Dutch PNG files. |
+| `html_report_generator.py` | Generates the English report and embeds the English PNG figures. |
+| `html_report_generator_nl.py` | Generates the Dutch report, embeds the same English PNG figures and includes Dutch-labelled confusion-matrix tables. |
+| `results_archiver.py` | Creates and verifies a ZIP archive before deleting the unzipped result directory. |
 
-## Algorithms
+## Configuration
 
-### Classification (21 models)
+`main.py` reads `datasets.config` from the project directory. It contains a
+Python-literal list of dictionaries. Every entry must define:
 
-1. Logistic Regression
-2. Ridge Classifier
-3. SGD Classifier
-4. Passive Aggressive Classifier
-5. Decision Tree
-6. Extra Tree
-7. Random Forest
-8. Extra Trees
-9. Gradient Boosting
-10. AdaBoost
-11. Histogram Gradient Boosting
-12. Linear SVM
-13. SVM with linear kernel
-14. SVM with RBF kernel
-15. SVM with polynomial kernel
-16. K-Nearest Neighbours
-17. Radius Neighbours
-18. Gaussian Naive Bayes
-19. Linear Discriminant Analysis
-20. Quadratic Discriminant Analysis
-21. Multi-Layer Perceptron
+- `data_url`: a local CSV path or a downloadable dataset URL;
+- `target_column`: the name of the column to predict;
+- `output_directory`: the directory in which the dataset's results are written.
 
-### Regression (13 models)
-
-1. Dummy Regression
-2. Linear Regression
-3. Ridge Regression
-4. Lasso Regression
-5. Elastic Net
-6. Decision Tree Regression
-7. Random Forest Regression
-8. Extra Trees Regression
-9. Gradient Boosting Regression
-10. Histogram Gradient Boosting Regression
-11. K-Nearest Neighbours Regression
-12. Support Vector Regression
-13. Multi-Layer Perceptron Regression
+An optional `url` field can hold a dataset information page. Add or remove
+entries to control which datasets are processed. Ensure that local CSV files
+referenced by the configuration exist at the specified paths.
 
 ## Installation
 
 Python 3.10 or newer is recommended.
 
-Create and activate a virtual environment.
+Create and activate a virtual environment, then install the dependencies:
 
-### Windows (PowerShell)
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell:
 
 ```powershell
-python -m venv .venv
 .venv\\Scripts\\Activate.ps1
 ```
 
-### macOS / Linux
+macOS/Linux:
 
 ```bash
-python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Install dependencies:
+Install packages:
 
 ```bash
 python -m pip install --upgrade pip
@@ -138,157 +105,59 @@ Run from the project directory:
 python main.py
 ```
 
-The program will:
+For each configured dataset, the pipeline:
 
-1. Read the configured dataset definitions from `datasets.config` and load each dataset (local CSV or URL).
-2. Print basic dataset information and descriptive statistics.
-3. Prepare the feature matrix and target vector.
-4. Create a training and test partition.
-5. Evaluate all classifiers and regressors.
-6. Save evaluation results as CSV files.
-7. Generate PNG figures.
-8. Generate English and Dutch HTML reports, including the numeric confusion-matrix tables.
-9. Create a ZIP archive for the results and delete the unzipped results directory only after archive verification succeeds.
+1. Loads and prepares the data, then creates a reproducible train/test split.
+2. Evaluates the configured classifiers and regressors.
+3. Saves classification, per-class, regression and comparison results as CSV.
+4. Saves each classifier's confusion matrix as a CSV file.
+5. Generates the full set of English visualizations.
+6. Generates the visualizations once, using English labels and `_en.png` filenames.
+7. Generates the English HTML report and embeds the English figures.
+8. Generates the Dutch HTML report and embeds those exact same English figures; report text and tables remain Dutch.
+9. Creates and verifies a ZIP archive, then removes the unzipped results directory.
 
-Open `evaluation_report.html` in a web browser to inspect the results.
+## Visualizations shared by both reports
 
-## Experimental methodology
+The workflow generates each PNG visualization only once, in English. Both
+HTML reports embed these same English-labelled images directly as relative file paths data
+URIs. The Dutch report keeps Dutch explanatory text, navigation, tables and
+confusion-matrix tables, but does not generate a second set of Dutch PNGs.
 
-### Train/test split
+| Visualization | Generated filename pattern | Used by |
+|---|---|---|
+| Classification comparison | `classification_comparison_en.png` | English and Dutch reports |
+| Regression comparison | `regression_comparison_en.png` | English and Dutch reports |
+| Actual versus predicted | `actual_vs_predicted_en.png` | English and Dutch reports |
+| Confusion matrices | `confusion_matrix_<model>_en.png` | English and Dutch reports |
+| Classification feature importance | `classification_feature_importance_en.png` | English and Dutch reports |
+| Regression feature importance | `regression_feature_importance_en.png` | English and Dutch reports |
 
-The dataset is split into:
+Figures that do not apply to a dataset or model are skipped. For example,
+actual-versus-predicted figures require regression results, and feature
+importance figures require a fitted estimator exposing `feature_importances_`.
 
-- 80% training data
-- 20% test data
+## Reports
 
-The split uses `random_state=42` for reproducibility. Classification uses stratification to preserve the target-class distribution. The same partition is used for classification and regression so their test-set error metrics can be compared on the same observations.
+The output directory contains:
 
-### Cross-validation
+- `evaluation_report.html`: English report referencing shared English visualizations by relative filename.
+- `evaluatierapport_nl.html`: Dutch report referencing the same English visualizations by relative filename.
 
-Five-fold cross-validation is performed on the training partition only:
+Both reports include numerical evaluation results and confusion matrices.
+The Dutch report contains each confusion matrix as a Dutch-labelled HTML table.
+Both reports reference the same English PNG files. Keep the HTML reports and PNG
+files together in the same output directory so the relative image links resolve.
 
-- `StratifiedKFold` for classification.
-- `KFold` for regression.
+## Evaluation methodology
 
-The held-out test partition is not used during cross-validation.
+The project uses the configured train/test split and cross-validation
+strategies in `dataset.py`. Classification uses stratified folds where
+appropriate; regression uses ordinary K-fold cross-validation. Scale-sensitive
+estimators use pipelines so that preprocessing is fitted within each training
+fold, helping prevent validation data leakage.
 
-### Feature scaling
-
-Algorithms sensitive to feature scales are wrapped in a scikit-learn `Pipeline` containing `StandardScaler`. This ensures the scaler is fitted separately within each cross-validation training fold and helps prevent data leakage. Tree-based estimators are used without standard scaling.
-
-## Evaluation metrics
-
-### Classification
-
-| Metric | Description |
-|---|---|
-| Accuracy | Fraction of predictions that match the true class. |
-| Weighted precision | Precision averaged across classes, weighted by class support. |
-| Weighted recall | Recall averaged across classes, weighted by class support. |
-| Weighted F1 | Support-weighted F1 score. |
-| Macro F1 | Unweighted mean of per-class F1 scores. |
-| Confusion matrix | Counts of actual versus predicted classes. |
-
-The report also includes per-class precision, recall, F1 and support, plus cross-validation accuracy and weighted F1 mean and standard deviation.
-
-### Regression
-
-| Metric | Description |
-|---|---|
-| MAE | Mean absolute prediction error. |
-| RMSE | Root mean squared prediction error. |
-| R² | Coefficient of determination. |
-
-Cross-validation mean and standard deviation are also reported for MAE, RMSE and R².
-
-### Comparing classification and regression
-
-Both task types are evaluated using MAE and RMSE on the same held-out test observations. Classifiers predict discrete integer quality labels; regressors predict continuous quality scores.
-
-**Regression predictions are not rounded before calculating MAE and RMSE.** This preserves the information in the regression output.
-
-This is a useful numerical comparison, but classification and regression formulate the task differently. Wine quality is ordinal, and MAE/RMSE do not capture every aspect of that distinction.
-
-## Generated output
-
-| File | Contents |
-|---|---|
-| `classifier_results.csv` | Classification test and cross-validation metrics. |
-| `class_results.csv` | Per-class classification metrics for each classifier. |
-| `regression_results.csv` | Regression test and cross-validation metrics. |
-| `classification_vs_regression.csv` | Combined MAE/RMSE comparison. |
-| `confusion_matrix_*.csv` | Confusion matrix for each classifier. |
-| `*.png` | Model comparisons, confusion matrices and other visualizations. |
-| `evaluation_report.html` | Complete standalone HTML report. |
-
-### HTML report
-
-The HTML report contains:
-
-- Classification results
-- Regression results
-- Classification-versus-regression comparison
-- Per-class classification metrics
-- Confusion matrices
-- Actual and predicted values
-- PNG figures embedded directly in the HTML
-- Clickable navigation links to report sections and individual figures
-
-Images are embedded as Base64 data, so the HTML report can be shared without separately copying the PNG files.
-
-## Reproducibility
-
-The project uses fixed random seeds for the train/test split, cross-validation folds and stochastic estimators where applicable.
-
-For a record of the exact installed package versions, run:
-
-```bash
-pip freeze > environment.txt
-```
-
-## Limitations and possible extensions
-
-This is an experimental model-comparison project, not a production wine-grading system.
-
-Possible extensions include:
-
-- Hyperparameter tuning with `GridSearchCV` or `RandomizedSearchCV`.
-- Repeated cross-validation for more robust estimates.
-- Ordinal classification methods that explicitly model the ordering of quality labels.
-- Regression residual analysis and prediction intervals.
-- Feature selection and permutation-based feature importance.
-- Explainability methods such as SHAP.
-- Evaluation on an independent external dataset.
-
-## Technologies
-
-- Python
-- pandas
-- NumPy
-- scikit-learn
-- Matplotlib
-- HTML and CSS
-
-## Dataset attribution
-
-Dataset source: [UCI Machine Learning Repository – Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality).
-
-Refer to the UCI dataset page for dataset details and citation guidance. This is an independent educational project and is not affiliated with UCI.
-
-
-## Dataset configuration
-
-`main.py` reads `datasets.config` from the project directory. The file contains
-a Python literal list of dictionaries. Each entry must define:
-
-- `data_url`: a local CSV path or a downloadable dataset URL;
-- `target_column`: the name of the column to predict;
-- `output_directory`: the directory in which that dataset's results are written.
-
-Add or remove dictionary entries to change the datasets processed by the run.
-CSV separators are detected automatically, so comma- and semicolon-separated
-files can be used in the same configuration.
-
-After each dataset has been evaluated, `ResultsArchiver` creates
-`<output_directory>.zip`, verifies the archive, and only then removes the
-original results directory.
+Classification metrics include accuracy, precision, recall and F1. Regression
+metrics include MAE, RMSE and R². Both task types are also compared using MAE
+and RMSE on the same held-out observations; regression predictions are not
+rounded before these errors are calculated.
