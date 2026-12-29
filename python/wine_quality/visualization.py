@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Freek van den Berg
 from pathlib import Path
 
 import matplotlib

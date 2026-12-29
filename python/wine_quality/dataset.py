@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Freek van den Berg
 from pathlib import Path
 
 import pandas as pd
@@ -40,9 +41,9 @@ class Dataset:
     def load(self):
         """Load from a local CSV if supplied; otherwise download from UCI."""
         if self.data_path:
-            self.dataframe = pd.read_csv(self.data_path, sep=";")
+            self.dataframe = pd.read_csv(self.data_path, sep=None, engine="python")
         else:
-            self.dataframe = pd.read_csv(self.data_url, sep=";")
+            self.dataframe = pd.read_csv(self.data_url, sep=None, engine="python")
 
         if self.target_column not in self.dataframe.columns:
             raise ValueError(f"Dataset must contain '{self.target_column}' column.")

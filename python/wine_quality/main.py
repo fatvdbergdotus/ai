@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Freek van den Berg
 from dataset import Dataset
 from models import Models
 from evaluation import Evaluation
@@ -6,28 +7,35 @@ from visualization_nl import Visualization
 from html_report_generator import HTMLReportGenerator
 from html_report_generator_nl import DutchHTMLReportGenerator
 from pathlib import Path
-import shutil
-import zipfile
+import ast
+
+from results_archiver import ResultsArchiver
 
 RANDOM_STATE = 42
 
-def main():
-    data_sources = [
-        {"data_url": ("datasets/Dry_Bean_Dataset.csv")
-                    , "target_column": "Class"
-                    , "output_directory": "dry_bean_results"
-        },
-        {"data_url": ("https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv")
-                    , "target_column": "quality"
-                    , "output_directory": "wine_quality_results"
-        },
-    ]
+def load_data_sources(config_path="datasets.config"):
+    """Read dataset definitions from the Python-literal datasets.config file."""
+    config_file = Path(config_path)
+    if not config_file.is_file():
+        raise FileNotFoundError(f"Dataset configuration not found: {config_file}")
+    data_sources = ast.literal_eval(config_file.read_text(encoding="utf-8"))
+    if not isinstance(data_sources, list):
+        raise ValueError("datasets.config must contain a list of dataset definitions.")
+    required = {"data_url", "target_column", "output_directory"}
+    for index, source in enumerate(data_sources, start=1):
+        if not isinstance(source, dict) or not required.issubset(source):
+            raise ValueError(f"Dataset definition {index} must contain {sorted(required)}")
+    return data_sources
 
-    # Evaluate each data source in the list of data sources
+
+def main():
+    data_sources = load_data_sources()
     for data_source in data_sources:
         print(f"\nEvaluating data source: {data_source['data_url']}")
         evaluate_one_data_source(data_source)
-        print(f"Output zipped to: {data_source['output_directory']}.zip")
+        archive_path = ResultsArchiver().zip_and_remove(data_source["output_directory"])
+        print(f"Output zipped to: {archive_path}")
+
 
 def evaluate_one_data_source(data_source, random_state=RANDOM_STATE):
     # 0. Extract basic information from the data source dictionary
@@ -84,25 +92,6 @@ def evaluate_one_data_source(data_source, random_state=RANDOM_STATE):
 
     print(f"\nEnglish HTML report generated: {report_path.resolve()}")
     print(f"Dutch HTML report generated: {dutch_report_path.resolve()}")
-
-    # 7. Archive all results, then remove the unzipped results directory.
-    results_directory = Path(output_directory)
-    zip_path = Path(f"{output_directory}.zip")
-
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for file_path in results_directory.rglob("*"):
-            if file_path.is_file():
-                archive.write(
-                    file_path,
-                    arcname=file_path.relative_to(results_directory.parent)
-                )
-
-    # Remove the original results only after the ZIP has been created successfully.
-    shutil.rmtree(results_directory)
-
-    print(f"\nFinished. Results archived to: {zip_path.resolve()}")
-    print("The unzipped results directory has been deleted.")
-
 
 if __name__ == "__main__":
     main()

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Freek van den Berg
 import time
 
 import numpy as np

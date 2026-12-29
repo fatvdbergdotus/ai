@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Freek van den Berg -->
 # Wine Quality Prediction: Classification and Regression
 
 A Python machine-learning project comparing classification and regression algorithms for predicting red wine quality from physicochemical measurements.
@@ -50,7 +51,9 @@ wine_quality_project/
 
 | Module | Responsibility |
 |---|---|
-| `main.py` | Coordinates the complete experiment. |
+| `main.py` | Reads dataset definitions from `datasets.config` and coordinates each experiment. |
+| `datasets.config` | Lists the CSV/URL, target column and output directory for each dataset. |
+| `results_archiver.py` | Creates and verifies a ZIP archive, then removes the unzipped results directory. |
 | `dataset.py` | Loads, explores, prepares and splits the dataset. |
 | `models.py` | Defines classification and regression estimators. |
 | `evaluation.py` | Trains models and calculates evaluation metrics. |
@@ -137,14 +140,15 @@ python main.py
 
 The program will:
 
-1. Download and load the red-wine dataset.
+1. Read the configured dataset definitions from `datasets.config` and load each dataset (local CSV or URL).
 2. Print basic dataset information and descriptive statistics.
 3. Prepare the feature matrix and target vector.
 4. Create a training and test partition.
 5. Evaluate all classifiers and regressors.
 6. Save evaluation results as CSV files.
 7. Generate PNG figures.
-8. Generate `wine_quality_results/evaluation_report.html`.
+8. Generate English and Dutch HTML reports, including the numeric confusion-matrix tables.
+9. Create a ZIP archive for the results and delete the unzipped results directory only after archive verification succeeds.
 
 Open `evaluation_report.html` in a web browser to inspect the results.
 
@@ -270,3 +274,21 @@ Possible extensions include:
 Dataset source: [UCI Machine Learning Repository – Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality).
 
 Refer to the UCI dataset page for dataset details and citation guidance. This is an independent educational project and is not affiliated with UCI.
+
+
+## Dataset configuration
+
+`main.py` reads `datasets.config` from the project directory. The file contains
+a Python literal list of dictionaries. Each entry must define:
+
+- `data_url`: a local CSV path or a downloadable dataset URL;
+- `target_column`: the name of the column to predict;
+- `output_directory`: the directory in which that dataset's results are written.
+
+Add or remove dictionary entries to change the datasets processed by the run.
+CSV separators are detected automatically, so comma- and semicolon-separated
+files can be used in the same configuration.
+
+After each dataset has been evaluated, `ResultsArchiver` creates
+`<output_directory>.zip`, verifies the archive, and only then removes the
+original results directory.

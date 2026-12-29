@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Freek van den Berg
 """Model factory for the Wine Quality project.
 
 Creates classification and regression estimators. Scaling is kept inside

@@ -1,8 +1,10 @@
+# Copyright (c) 2026 Freek van den Berg
 """Nederlandstalige HTML-rapportgenerator voor het Wine Quality-project."""
 
 from pathlib import Path
 import html
 import re
+import pandas as pd
 import shutil
 import tempfile
 
@@ -25,6 +27,8 @@ class DutchHTMLReportGenerator(HTMLReportGenerator):
                 report_name="source_report.html"
             ).generate(evaluation, dataset)
             document = temporary_report.read_text(encoding="utf-8")
+
+        document = self._replace_confusion_matrix_section(document, evaluation, dataset)
 
         document = document.replace('<html lang="en">', '<html lang="nl">')
         document = document.replace(
@@ -426,3 +430,60 @@ class DutchHTMLReportGenerator(HTMLReportGenerator):
         self.report_path.write_text(document, encoding="utf-8")
         print(f"Nederlandstalig HTML-rapport gegenereerd: {self.report_path}")
         return self.report_path
+
+
+    def _replace_confusion_matrix_section(self, document, evaluation, dataset):
+        """Render all classifier confusion matrices directly in Dutch."""
+        parts = [
+            '<section id="confusion-matrices">',
+            "<h2>Confusiematrices</h2>",
+            """
+<p>Iedere matrix is berekend op dezelfde afzonderlijke testverzameling.
+De rijen tonen de werkelijke klassen; de kolommen tonen de voorspelde klassen.
+De waarden zijn aantallen observaties, geen percentages.</p>
+<h3>Een confusiematrix lezen</h3>
+<p>De hoofddiagonaal bevat de correcte voorspellingen. Waarden buiten de
+diagonaal laten zien welke werkelijke klasse met welke andere klasse wordt
+verward. Een waarde in rij 7 en kolom 6 betekent bijvoorbeeld dat een
+observatie met werkelijke klasse 7 als klasse 6 is voorspeld.</p>
+<p>De som van een rij is het aantal werkelijke testobservaties van die klasse.
+De som van een kolom is het aantal voorspellingen voor die klasse. Omdat
+klassen geordend kunnen zijn, is ook de afstand tussen verwarde klassen
+relevant: een verwisseling met een naburige klasse is iets anders dan een
+verwisseling met een ver verwijderde klasse.</p>
+<div class="formula">
+<strong>Recall voor klasse k</strong> = C<sub>kk</sub> / som van rij k<br>
+<strong>Precisie voor klasse k</strong> = C<sub>kk</sub> / som van kolom k
+</div>
+"""
+        ]
+        labels = list(dataset.quality_labels)
+        if not evaluation.confusion_matrices:
+            parts.append("<p>Er zijn geen confusiematrices beschikbaar.</p>")
+        else:
+            for model_name, matrix in evaluation.confusion_matrices.items():
+                frame = pd.DataFrame(
+                    matrix, index=[str(label) for label in labels],
+                    columns=[str(label) for label in labels]
+                )
+                frame.index.name = "Werkelijke klasse"
+                frame.columns.name = "Voorspelde klasse"
+                parts.append(f"<h3>{html.escape(str(model_name))}</h3>")
+                parts.append(frame.to_html(
+                    border=0, classes="results-table confusion-matrix", escape=True
+                ))
+                parts.append(
+                    "<p class='table-explanation'>De diagonaal toont het aantal "
+                    "correcte voorspellingen; de overige cellen tonen de "
+                    "classificatiefouten.</p>"
+                )
+        parts.append("</section>")
+        replacement = "\\n".join(parts)
+        pattern = r'<section id="confusion-matrices">.*?</section>'
+        updated, count = re.subn(
+            pattern, lambda _match: replacement, document,
+            count=1, flags=re.DOTALL
+        )
+        if count == 0:
+            updated = updated.replace("</main>", replacement + "\\n</main>", 1)
+        return updated
